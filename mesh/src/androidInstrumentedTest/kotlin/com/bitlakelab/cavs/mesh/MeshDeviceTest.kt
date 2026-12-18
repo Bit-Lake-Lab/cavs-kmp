@@ -61,7 +61,10 @@ class MeshDeviceTest {
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
         fun read(name: String) = assets.open("media/$name").use { it.readBytes() }
         CavsMesh.open(setup.config()).use { mesh ->
-            MeshScenarios.media(mesh, model!!, read("red-circle.png"), read("remind-milk.wav")) { dirSize(dir) }
+            MeshScenarios.media(mesh, model!!, read("red-circle.png"), read("remind-milk.wav"), { dirSize(dir) }) {
+                // The process's proportional set size.
+                android.os.Debug.getPss() * 1024
+            }
         }
         dir.deleteRecursively()
     }

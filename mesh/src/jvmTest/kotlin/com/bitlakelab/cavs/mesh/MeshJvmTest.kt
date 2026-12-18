@@ -34,7 +34,21 @@ class MeshJvmTest {
         val model = setup.gemma4
         assumeTrue("needs CAVS_KMP_TEST_SOURCE and CAVS_KMP_TEST_GEMMA4", setup.ready && model != null)
         CavsMesh.open(setup.config()).use { mesh ->
-            MeshScenarios.media(mesh, model!!, read(setup.image, "red-circle.png"), read(setup.audio, "remind-milk.wav"), ::dirSize)
+            MeshScenarios.media(mesh, model!!, read(setup.image, "red-circle.png"), read(setup.audio, "remind-milk.wav"), ::dirSize, physicalFootprint())
+        }
+    }
+
+    /** This process's physical footprint, from macOS's `footprint` (null elsewhere). */
+    private fun physicalFootprint(): (() -> Long)? {
+        val tool = File("/usr/bin/footprint")
+        if (!tool.canExecute()) return null
+        val pid = ProcessHandle.current().pid().toString()
+        val units = mapOf("B" to 1L, "KB" to (1L shl 10), "MB" to (1L shl 20), "GB" to (1L shl 30))
+        return {
+            val out = ProcessBuilder(tool.path, "-p", pid).redirectErrorStream(true).start()
+                .inputStream.bufferedReader().readText()
+            val m = Regex("""Footprint: ([0-9.]+) (B|KB|MB|GB)""").find(out)
+            m?.let { (it.groupValues[1].toDouble() * units.getValue(it.groupValues[2])).toLong() } ?: 0L
         }
     }
 

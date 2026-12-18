@@ -4,6 +4,12 @@ package com.bitlakelab.cavs.mesh
 
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.sizeOf
+import kotlinx.cinterop.value
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.runBlocking
@@ -12,6 +18,13 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.dataWithContentsOfFile
 import platform.posix.memcpy
+import platform.darwin.KERN_SUCCESS
+import platform.darwin.TASK_VM_INFO
+import platform.darwin.mach_msg_type_number_tVar
+import platform.darwin.mach_task_self_
+import platform.darwin.natural_tVar
+import platform.darwin.task_info
+import platform.darwin.task_vm_info
 import platform.posix.getenv
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -71,8 +84,17 @@ class MeshIosTest {
             return@runBlocking
         }
         CavsMesh.open(setup.config()).use { mesh ->
-            MeshScenarios.media(mesh, model, read(image), read(audio))
+            MeshScenarios.media(mesh, model, read(image), read(audio), memory = ::physicalFootprint)
         }
+    }
+
+    /** This process's physical footprint: what iOS counts against an app's memory. */
+    private fun physicalFootprint(): Long = memScoped {
+        val info = alloc<task_vm_info>()
+        val count = alloc<mach_msg_type_number_tVar>()
+        count.value = (sizeOf<task_vm_info>() / sizeOf<natural_tVar>()).toUInt()
+        val kr = task_info(mach_task_self_, TASK_VM_INFO.toUInt(), info.ptr.reinterpret(), count.ptr)
+        if (kr == KERN_SUCCESS) info.phys_footprint.toLong() else 0L
     }
 
     private fun read(path: String): ByteArray {

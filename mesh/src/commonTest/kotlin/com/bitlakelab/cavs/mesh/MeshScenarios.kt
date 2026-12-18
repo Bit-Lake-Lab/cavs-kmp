@@ -215,9 +215,22 @@ object MeshScenarios {
      * white (PNG), [audio] someone saying "Please remind me to buy milk tomorrow morning"
      * (WAV). A follow-up turn in the session reuses what the image cost.
      */
-    suspend fun media(mesh: CavsMesh, model: String, image: ByteArray, audio: ByteArray, dirSize: (() -> Long)? = null) {
+    suspend fun media(
+        mesh: CavsMesh,
+        model: String,
+        image: ByteArray,
+        audio: ByteArray,
+        dirSize: (() -> Long)? = null,
+        memory: (() -> Long)? = null,
+    ) {
+        // The process's memory (macOS's and iOS's physical footprint, Android's PSS) as
+        // the model loads and its towers start: printed, for the record.
+        val start = memory?.invoke() ?: 0L
+        fun mem(): String = memory?.let { val now = it(); "${now shr 20} MiB (${(now - start) shr 20} MiB since ensure)" } ?: "?"
+        println("media: memory before ensure ${start shr 20} MiB")
         val ready = mesh.ensure(model).filterIsInstance<EnsureEvent.Ready>().first()
         println("media: ready $ready")
+        println("media: memory after load ${mem()}")
         footprint(mesh, model, dirSize)
         val look = ChatMessage(
             Role.User,
@@ -246,7 +259,9 @@ object MeshScenarios {
             Role.User,
             listOf(Part.Audio(audio), Part.Text("What does the speaker want to buy? Answer in one word.")),
         )
+        println("media: memory after the image ${mem()}")
         val heard = mesh.chat(model, ChatRequest(listOf(listen), temperature = 0f, maxTokens = 16))
+        println("media: memory after the sound ${mem()}")
         println("media: audio → ${heard.text} | ${heard.timings}")
         assertTrue(heard.text.contains("milk", ignoreCase = true), heard.rawJson)
         assertTrue(heard.timings.audioMs > 0, "audio_ms: ${heard.timings}")
