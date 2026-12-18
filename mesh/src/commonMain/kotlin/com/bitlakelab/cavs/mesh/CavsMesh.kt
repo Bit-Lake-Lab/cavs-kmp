@@ -1,0 +1,162 @@
+package com.bitlakelab.cavs.mesh
+
+import com.bitlakelab.cavs.mesh.internal.Codec
+import com.bitlakelab.cavs.mesh.internal.Gate
+import com.bitlakelab.cavs.mesh.internal.NativeMesh
+import com.bitlakelab.cavs.mesh.internal.nativeRuntimeVersion
+import com.bitlakelab.cavs.mesh.internal.openNativeMesh
+import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
+
+/**
+ * CAVS Mesh on the device: models pulled from a CAVS DB repository, verified, and run by the
+ * runtime's engines (the native one: CPU, or the GPU through Metal or Vulkan).
+ *
+ * Blocking native work runs on [Dispatchers.IO]. Cancelling the collector of [ensure] or
+ * [chatStream] — or the coroutine of [chat] — stops the native work. One [CavsMesh] is safe
+ * to share between coroutines; [close] waits for the calls in flight.
+ */
+class CavsMesh private constructor(private val native: NativeMesh) : AutoCloseable {
+
+    companion object {
+        /** Open the mesh: the app's model cache in [MeshConfig.dataDir], models from [MeshConfig.source]. */
+        fun open(config: MeshConfig): CavsMesh = CavsMesh(openNativeMesh(Codec.config(config)))
+
+        /** The runtime library's version. */
+        val runtimeVersion: String get() = nativeRuntimeVersion()
+
+        /** The least time between two progress events of [ensure]. */
+        private const val PROGRESS_EVERY_MS = 100L
+    }
+
+    private val gate = Gate()
+
+    private suspend fun <T> io(block: NativeMesh.() -> T): T =
+        withContext(Dispatchers.IO) { gate.enter { native.block() } }
+
+    /**
+     * A streaming call through the gate: its failure as cancelled when [scope] was
+     * cancelled (the callback said stop because the collector went away).
+     */
+    private fun <T> cancellable(scope: CoroutineScope, block: () -> T): T =
+        try {
+            gate.enter(block)
+        } catch (e: CavsMeshException) {
+            if (e.code == "MESH-E-CANCELLED" && !scope.isActive) {
+                throw kotlinx.coroutines.CancellationException("cancelled", e)
+            }
+            throw e
+        }
+
+    /** What the source offers. */
+    suspend fun catalog(): List<RemoteModel> = Codec.catalog(io { catalog() })
+
+    /**
+     * Make [model] (`name@vN`, `name@latest`, `name@promotion:production`…) ready on the
+     * device: pulled (only what is missing), verified, materialized and loaded. Emits
+     * [EnsureEvent.Progress] along the way and [EnsureEvent.Ready] last. With no network, the
+     * last version verified here is served (`offline`).
+     */
+    fun ensure(model: String, options: EnsureOptions = EnsureOptions()): Flow<EnsureEvent> = channelFlow {
+        val scope: CoroutineScope = this
+        val opts = Codec.ensureOptions(options)
+        val clock = TimeSource.Monotonic
+        var last = clock.markNow()
+        var lastPhase = ""
+        val ready = cancellable(scope) {
+            native.ensureProgress(model, opts) { json ->
+                val e = Codec.event(json)
+                if (e != null) {
+                    val finished = e.total > 0 && e.done >= e.total
+                    if (e.phase != lastPhase || finished || last.elapsedNow().inWholeMilliseconds >= PROGRESS_EVERY_MS) {
+                        lastPhase = e.phase
+                        last = clock.markNow()
+                        trySend(e)
+                    }
+                }
+                scope.isActive && !gate.closing
+            }
+        }
+        send(Codec.ready(ready))
+    }.buffer(Channel.UNLIMITED).flowOn(Dispatchers.IO)
+
+    /** The models on the device. */
+    suspend fun installed(): List<InstalledModel> = Codec.installed(io { installed() })
+
+    /** Unload [model] and delete its local copy (what no other installed model shares); the bytes freed. */
+    suspend fun remove(model: String): Long = Codec.bytesFreed(io { remove(model) })
+
+    /** Free the memory [model] holds; its files stay. */
+    suspend fun unload(model: String) {
+        io { unload(model) }
+    }
+
+    /** A whole answer. Cancelling the calling coroutine stops the model. */
+    suspend fun chat(model: String, request: ChatRequest): ChatResponse {
+        val body = Codec.chatRequest(model, request)
+        return withContext(Dispatchers.IO) {
+            val scope = this
+            val raw = gate.enter { native.chatStream(model, body) { scope.isActive && !gate.closing } }
+            ensureActive()
+            Codec.chatResponse(raw)
+        }
+    }
+
+    /** The answer as it is produced: [ChatEvent.Delta]s, then [ChatEvent.Done] with the whole response. */
+    fun chatStream(model: String, request: ChatRequest): Flow<ChatEvent> = channelFlow {
+        val scope: CoroutineScope = this
+        val body = Codec.chatRequest(model, request)
+        val raw = cancellable(scope) {
+            native.chatStream(model, body) { piece ->
+                trySend(ChatEvent.Delta(piece))
+                scope.isActive && !gate.closing
+            }
+        }
+        send(ChatEvent.Done(Codec.chatResponse(raw)))
+    }.buffer(Channel.UNLIMITED).flowOn(Dispatchers.IO)
+
+    /** One embedding per input, in order. */
+    suspend fun embed(model: String, inputs: List<String>): List<FloatArray> =
+        Codec.embeddings(io { embed(model, Codec.embedRequest(model, inputs)) })
+
+    /** One embedding per input (text or image), in order, for models that embed images. */
+    suspend fun embedParts(model: String, inputs: List<Part>): List<FloatArray> =
+        Codec.embeddings(io { embed(model, Codec.embedPartsRequest(model, inputs)) })
+
+    /** Speech to text. */
+    suspend fun transcribe(
+        model: String,
+        wav: ByteArray,
+        language: String? = null,
+        timestamps: Boolean = false,
+    ): Transcript = Codec.transcript(io { transcribe(model, Codec.transcribeRequest(wav, language, timestamps)) })
+
+    /** Text to speech: a WAV file's bytes. */
+    suspend fun speak(model: String, text: String, voice: String? = null, speed: Float = 1f): Speech =
+        Codec.speech(io { speak(model, Codec.speakRequest(text, voice, speed)) })
+
+    /** The object under [points] (normalized), as a mask the size of the image. */
+    suspend fun segment(model: String, image: Part.Image, points: List<Point>): Mask =
+        Codec.mask(io { segment(model, Codec.segmentRequest(image, points)) })
+
+    /** Forget the context the chat [session] cached. */
+    suspend fun resetSession(session: String) {
+        io { sessionReset(session) }
+    }
+
+    /** The CPU, GPUs, memory and engines the runtime sees here. */
+    suspend fun deviceInfo(): DeviceInfo = Codec.deviceInfo(io { deviceInfo() })
+
+    /** Release the runtime: after the calls in flight have returned (streams are told to stop). */
+    override fun close() = gate.close { native.close() }
+}

@@ -149,13 +149,14 @@ data class EnsureOptions(val engine: String = "native", val device: Device = Dev
 sealed interface EnsureEvent {
     data class Progress(val phase: String, val done: Long, val total: Long) : EnsureEvent
     data class Ready(val model: String, val manifestId: String, val bytesFetched: Long,
-                     val offline: Boolean, val engine: String) : EnsureEvent
+                     val offline: Boolean, val engine: String,
+                     val device: String = "", val loadMs: Long = 0) : EnsureEvent
 }
 data class ChatRequest(val messages: List<ChatMessage>, val tools: List<ToolSpec> = emptyList(),
                        val temperature: Float? = null, val topP: Float? = null,
                        val topK: Int? = null, val maxTokens: Int? = null, val seed: Long? = null,
                        val stop: List<String> = emptyList(), val session: String? = null,
-                       val reasoning: Boolean = false)
+                       val reasoning: Boolean = false, val minP: Float? = null)
 data class ChatMessage(val role: Role, val parts: List<Part>,
                        val toolCalls: List<ToolCall> = emptyList(), val toolCallId: String? = null)
 enum class Role { System, User, Assistant, Tool }
@@ -175,14 +176,35 @@ data class ChatResponse(val text: String, val reasoning: String?, val toolCalls:
                         val timings: Timings, val engine: String, val device: String,
                         val rawJson: String)
 data class Timings(val loadMs: Long, val prefillMs: Long, val ttftMs: Long, val decodeMs: Long,
-                   val prefillTps: Double, val decodeTps: Double, val reusedTokens: Int)
+                   val prefillTps: Double, val decodeTps: Double, val reusedTokens: Int,
+                   val imageMs: Long = 0, val audioMs: Long = 0)
 class CavsMeshException(val code: String, message: String) : RuntimeException(message)
 data class Transcript(val text: String, val segments: List<Segment>)
 data class Segment(val startMs: Long, val endMs: Long, val text: String)
 class Speech(val wav: ByteArray, val sampleRate: Int, val voices: List<String>)
 data class Point(val x: Float, val y: Float)                       // normalized 0..1
 class Mask(val width: Int, val height: Int, val alpha: ByteArray)   // one byte a pixel
+data class RemoteModel(val name: String, val version: String, val manifestId: String,
+                       val bytes: Long, val format: String,
+                       val labels: Map<String, String> = emptyMap()) {
+    val reference: String   // "name@vN"
+}
+data class InstalledModel(val model: String, val manifestId: String, val bytesOnDisk: Long,
+                          val loaded: Boolean)
+data class DeviceInfo(val version: String, val engines: List<String>, val cpu: CpuInfo,
+                      val gpus: List<GpuInfo>, val memory: MemoryInfo, val rawJson: String)
+data class CpuInfo(val arch: String, val cores: Int, val features: List<String>)
+data class GpuInfo(val name: String, val backend: String, val memory: Long)
+data class MemoryInfo(val total: Long, val available: Long)
+const val SDK_VERSION: String                                       // "0.1.0"
 ```
+
+Additions in the SDK beyond the lines above, all with defaults so code written against
+them compiles: `EnsureEvent.Ready.device`/`loadMs`, `ChatRequest.minP`,
+`Timings.imageMs`/`audioMs`, and `ChatMessage.system/user/assistant(text)` and
+`ChatMessage.tool(toolCallId, result)`. `ChatResponse.device` and `Ready.device` are short
+(`cpu`, `metal`, `vulkan`…). A call after `close()` fails with `MESH-E-INVALID`; an entry
+point the runtime library lacks fails with `MESH-E-UNSUPPORTED`.
 
 Blocking native calls run on `Dispatchers.IO`. Cancelling the collector of `ensure` or
 `chatStream` cancels the native work (the callback returns 0). `CavsMesh` is safe to share
