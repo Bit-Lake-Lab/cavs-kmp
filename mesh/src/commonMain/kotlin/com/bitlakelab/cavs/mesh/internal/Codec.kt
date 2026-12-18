@@ -21,6 +21,7 @@ import com.bitlakelab.cavs.mesh.RemoteModel
 import com.bitlakelab.cavs.mesh.Role
 import com.bitlakelab.cavs.mesh.Segment
 import com.bitlakelab.cavs.mesh.Speech
+import com.bitlakelab.cavs.mesh.Stroke
 import com.bitlakelab.cavs.mesh.Timings
 import com.bitlakelab.cavs.mesh.ToolCall
 import com.bitlakelab.cavs.mesh.Transcript
@@ -172,10 +173,7 @@ internal object Codec {
     fun embedPartsRequest(model: String, inputs: List<Part>): String = buildJsonObject {
         put("model", model)
         put("input", buildJsonArray {
-            inputs.forEach {
-                if (it is Part.Audio) throw CavsMeshException("MESH-E-INVALID", "embeddings take text and images, not audio")
-                add(part(it))
-            }
+            inputs.forEach { add(part(it)) }
         })
     }.toString()
 
@@ -192,19 +190,35 @@ internal object Codec {
     }.toString()
 
     fun segmentRequest(image: Part.Image, points: List<Point>): String = buildJsonObject {
-        put("image", buildJsonObject {
-            put("data", Base64.encode(image.bytes))
-            put("mime", image.mime)
-        })
-        put("points", buildJsonArray {
-            points.forEach { p ->
+        put("image", image(image))
+        put("points", points(points))
+    }.toString()
+
+    fun segmentStrokesRequest(image: Part.Image, strokes: List<Stroke>): String = buildJsonObject {
+        put("image", image(image))
+        put("strokes", buildJsonArray {
+            strokes.forEach { s ->
                 add(buildJsonObject {
-                    put("x", p.x)
-                    put("y", p.y)
+                    put("brush", s.brush.name.lowercase())
+                    put("points", points(s.points))
                 })
             }
         })
     }.toString()
+
+    private fun image(image: Part.Image) = buildJsonObject {
+        put("data", Base64.encode(image.bytes))
+        put("mime", image.mime)
+    }
+
+    private fun points(points: List<Point>) = buildJsonArray {
+        points.forEach { p ->
+            add(buildJsonObject {
+                put("x", p.x)
+                put("y", p.y)
+            })
+        }
+    }
 
     // ---- answers ----
 
@@ -341,13 +355,11 @@ internal object Codec {
 
     fun transcript(text: String): Transcript {
         val o = obj(text)
-        return Transcript(
-            text = o.str("text") ?: "",
-            segments = o["segments"]?.arrayOrNull()?.mapNotNull { s ->
-                val so = s.objOrNull() ?: return@mapNotNull null
-                Segment(so.long("start_ms"), so.long("end_ms"), so.str("text") ?: "")
-            } ?: emptyList(),
-        )
+        fun timed(key: String) = o[key]?.arrayOrNull()?.mapNotNull { s ->
+            val so = s.objOrNull() ?: return@mapNotNull null
+            Segment(so.long("start_ms"), so.long("end_ms"), so.str("text") ?: "")
+        } ?: emptyList()
+        return Transcript(text = o.str("text") ?: "", segments = timed("segments"), words = timed("words"))
     }
 
     fun speech(text: String): Speech {
@@ -367,6 +379,7 @@ internal object Codec {
             width = m.long("width").toInt(),
             height = m.long("height").toInt(),
             alpha = m.str("data")?.let { Base64.decode(it) } ?: ByteArray(0),
+            coverage = (obj(text)["coverage"] as? JsonPrimitive)?.contentOrNull?.toFloatOrNull() ?: 0f,
         )
     }
 
