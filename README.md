@@ -11,7 +11,7 @@ The contract between the runtime, this SDK and the apps is [docs/API.md](docs/AP
 
 ## Using it in an app
 
-Coordinates: `com.bitlakelab.cavs:mesh:0.1.0` and `com.bitlakelab.cavs:models:0.1.0` (Gradle
+Coordinates: `com.bitlakelab.cavs:mesh:0.1.1` and `com.bitlakelab.cavs:models:0.1.1` (Gradle
 module metadata picks the Android, JVM or iOS variant; the per-target artifacts are
 `mesh-android`, `mesh-jvm`, `mesh-iosarm64`, `mesh-iossimulatorarm64`, and the same for
 `models`).
@@ -43,8 +43,8 @@ dependencyResolutionManagement {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("com.bitlakelab.cavs:mesh:0.1.0")
-            implementation("com.bitlakelab.cavs:models:0.1.0")
+            implementation("com.bitlakelab.cavs:mesh:0.1.1")
+            implementation("com.bitlakelab.cavs:models:0.1.1")
         }
     }
 }
@@ -61,7 +61,7 @@ To try a change before it is published, publish this repository to `~/.m2` and p
 
 ```sh
 scripts/build-natives.sh            # the runtime's binaries; see below
-./gradlew publishToMavenLocal       # ~/.m2/repository/com/bitlakelab/cavs/{mesh,models}*/0.1.0
+./gradlew publishToMavenLocal       # ~/.m2/repository/com/bitlakelab/cavs/{mesh,models}*/0.1.1
 ```
 
 ```kotlin
@@ -92,6 +92,18 @@ mesh.chatStream("gemma-4-e4b-it@latest", ChatRequest(listOf(ChatMessage.user("Hi
     .collect { e -> if (e is ChatEvent.Delta) append(e.text) }
 ```
 
+Images and sound go in a message as parts, to a model imported with its towers (Gemma 4):
+
+```kotlin
+val look = ChatMessage(Role.User, listOf(
+    Part.Image(jpegBytes, "image/jpeg", ImageDetail.Low),     // Low 70 tokens, Auto 280, High 560
+    Part.Text("What is in this picture?"),
+))
+val listen = ChatMessage(Role.User, listOf(Part.Audio(wavBytes), Part.Text("Transcribe this.")))
+val r = mesh.chat("gemma-4-e2b-it@latest", ChatRequest(listOf(look), session = "photo"))
+r.timings.imageMs   // decoding and encoding the image
+```
+
 Cancelling the collector of `ensure` or `chatStream` (or the coroutine of `chat`) stops the
 native work. Calls run on `Dispatchers.IO`; one `CavsMesh` serves the whole app.
 
@@ -116,7 +128,7 @@ native work. Calls run on `Dispatchers.IO`; one `CavsMesh` serves the whole app.
 ## The runtime's binaries
 
 They are built from cavs-mesh (`orelvis15/cavs-mesh`) at the commit in
-[natives/MESH_COMMIT](natives/MESH_COMMIT) (`650b48c`, runtime 0.6.0, for SDK 0.1.0) and are not
+[natives/MESH_COMMIT](natives/MESH_COMMIT) (`b193f57`, runtime 0.6.0 plus images and sound in chat, for SDK 0.1.1) and are not
 kept in git:
 
 ```sh
@@ -171,7 +183,7 @@ The iOS tests run on a booted simulator named by `cavs.ios.simulator` in `gradle
 
 The runtime scenarios (`mesh/src/commonTest/.../MeshScenarios.kt`: catalog, ensure and its
 cancellation, chat, streaming and its cancellation, session reuse, tool calls, embeddings, the
-unsupported calls, remove) run against a CAVS DB repository named by the environment (desktop
+unsupported calls, remove; an image and a sound on Gemma 4) run against a CAVS DB repository named by the environment (desktop
 and simulator) or by instrumentation arguments (Android), and are skipped without it:
 
 | variable | what |
@@ -183,6 +195,13 @@ and simulator) or by instrumentation arguments (Android), and are skipped withou
 | `CAVS_KMP_TEST_GEMMA3` | Gemma 3 270M (`gemma-3-270m-it@v1`), chatted with as well |
 | `CAVS_KMP_TEST_FUNCTIONGEMMA` | FunctionGemma 270M (`functiongemma-270m-it@v1`), for tool calls |
 | `CAVS_KMP_TEST_EMBED` | a model to embed with (the chat model when unset) |
+| `CAVS_KMP_TEST_GEMMA4` | Gemma 4 E2B imported with its towers (`gemma-4-e2b-it@v1`), for the `media` tests: a red circle (PNG) and a spoken request (WAV) |
+| `CAVS_KMP_TEST_IMAGE`, `CAVS_KMP_TEST_AUDIO` | other files for them (default: `mesh/src/commonTest/resources/media`, which the Android test APK carries as assets) |
+
+Gemma 4 keeps its vision and audio towers when cavs-mesh (at the pinned commit or later)
+imports it from its Hugging Face directory:
+`cavs-mesh import <gemma-4-E2B-it dir> --type Q4_K_M --tensor-type per_layer_token_embd=Q2_K --tensor-type token_embd=Q4_K --into <repo> --name gemma-4-e2b-it`,
+then `cavsdb model sign <repo> gemma-4-e2b-it --key <key>`.
 
 Desktop and simulator (the simulator shares the Mac's network, and the Gradle task passes these
 variables to it):
@@ -194,13 +213,14 @@ export CAVS_KMP_TEST_REQUIRES="signed-by <hex key>"
 export CAVS_KMP_TEST_MODEL=smollm2-135m-instruct@v1
 export CAVS_KMP_TEST_GEMMA3=gemma-3-270m-it@v1
 export CAVS_KMP_TEST_FUNCTIONGEMMA=functiongemma-270m-it@v1
+export CAVS_KMP_TEST_GEMMA4=gemma-4-e2b-it@v1
 ./gradlew :mesh:jvmTest :mesh:iosSimulatorArm64Test
 ```
 
 Android: forward the port, then pass the same names as instrumentation arguments. `am
 instrument` splits arguments at spaces, so write the requirement as `signed-by+<hex key>`
 (the test turns `+` back into a space). The device test runs the core path with
-`CAVS_KMP_TEST_MODEL`.
+`CAVS_KMP_TEST_MODEL`, and the media test with `CAVS_KMP_TEST_GEMMA4` when it is passed.
 
 ```sh
 adb -s emulator-5554 reverse tcp:8791 tcp:8791   # or use http://10.0.2.2:8791 on an emulator

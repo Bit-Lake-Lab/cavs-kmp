@@ -20,6 +20,9 @@ import kotlinx.coroutines.flow.toList
  * - CAVS_KMP_TEST_MODEL: a small chat model (`smollm2-135m-instruct@v1`)
  * - CAVS_KMP_TEST_GEMMA3: Gemma 3 270M; CAVS_KMP_TEST_FUNCTIONGEMMA: FunctionGemma 270M
  * - CAVS_KMP_TEST_EMBED: a model to embed with (the chat model when unset)
+ * - CAVS_KMP_TEST_GEMMA4: Gemma 4 E2B imported with its vision and audio towers, for
+ *   [MeshScenarios.media]; CAVS_KMP_TEST_IMAGE and CAVS_KMP_TEST_AUDIO: the PNG and the WAV
+ *   it is asked about (src/commonTest/resources/media by default)
  */
 class TestSetup(
     val dataDir: String,
@@ -30,6 +33,9 @@ class TestSetup(
     val gemma3: String?,
     val functionGemma: String?,
     val embed: String?,
+    val gemma4: String? = null,
+    val image: String? = null,
+    val audio: String? = null,
 ) {
     val ready: Boolean get() = !source.isNullOrBlank() && !model.isNullOrBlank()
 
@@ -46,6 +52,9 @@ class TestSetup(
             gemma3 = env("CAVS_KMP_TEST_GEMMA3"),
             functionGemma = env("CAVS_KMP_TEST_FUNCTIONGEMMA"),
             embed = env("CAVS_KMP_TEST_EMBED"),
+            gemma4 = env("CAVS_KMP_TEST_GEMMA4")?.takeIf { it.isNotBlank() },
+            image = env("CAVS_KMP_TEST_IMAGE")?.takeIf { it.isNotBlank() },
+            audio = env("CAVS_KMP_TEST_AUDIO")?.takeIf { it.isNotBlank() },
         )
     }
 }
@@ -181,6 +190,57 @@ object MeshScenarios {
         val norm = sqrt(v[0].fold(0.0) { a, x -> a + x * x })
         println("embed: ${v[0].size} dims, |v| = $norm")
         assertTrue(norm > 0.0)
+    }
+
+    /**
+     * An image and a sound in a chat, as OpenAI content parts: [image] is a red circle on
+     * white (PNG), [audio] someone saying "Please remind me to buy milk tomorrow morning"
+     * (WAV). A follow-up turn in the session reuses what the image cost.
+     */
+    suspend fun media(mesh: CavsMesh, model: String, image: ByteArray, audio: ByteArray) {
+        val ready = mesh.ensure(model).filterIsInstance<EnsureEvent.Ready>().first()
+        println("media: ready $ready")
+        val look = ChatMessage(
+            Role.User,
+            listOf(
+                Part.Image(image, "image/png", ImageDetail.Low),
+                Part.Text("What shape is in this picture, and what color is it? Answer in a few words."),
+            ),
+        )
+        val seen = mesh.chat(model, ChatRequest(listOf(look), temperature = 0f, maxTokens = 24, session = "media"))
+        println("media: image → ${seen.text} | ${seen.timings}")
+        assertTrue(seen.text.contains("red", ignoreCase = true), seen.rawJson)
+        assertTrue(seen.text.contains("circle", ignoreCase = true), seen.rawJson)
+        assertTrue(seen.timings.imageMs > 0, "image_ms: ${seen.timings}")
+        val again = mesh.chat(
+            model,
+            ChatRequest(
+                listOf(look, ChatMessage.assistant(seen.text), ChatMessage.user("Is it a square? Answer yes or no.")),
+                temperature = 0f, maxTokens = 8, session = "media",
+            ),
+        )
+        println("media: follow-up → ${again.text} | reused ${again.timings.reusedTokens} of ${again.promptTokens}")
+        assertTrue(again.text.contains("no", ignoreCase = true), again.rawJson)
+        assertTrue(again.timings.reusedTokens > 70, "the image is not computed again: ${again.timings}")
+
+        val listen = ChatMessage(
+            Role.User,
+            listOf(Part.Audio(audio), Part.Text("What does the speaker want to buy? Answer in one word.")),
+        )
+        val heard = mesh.chat(model, ChatRequest(listOf(listen), temperature = 0f, maxTokens = 16))
+        println("media: audio → ${heard.text} | ${heard.timings}")
+        assertTrue(heard.text.contains("milk", ignoreCase = true), heard.rawJson)
+        assertTrue(heard.timings.audioMs > 0, "audio_ms: ${heard.timings}")
+
+        // Streamed the same way.
+        val pieces = StringBuilder()
+        mesh.chatStream(model, ChatRequest(listOf(listen), temperature = 0f, maxTokens = 16)).collect { e ->
+            if (e is ChatEvent.Delta) pieces.append(e.text)
+        }
+        assertEquals(heard.text.trim(), pieces.toString().trim())
+
+        // Gigabytes: not left behind in a test directory.
+        assertTrue(mesh.remove(model) > 0)
     }
 
     /** Removed: off the device, its bytes freed. */

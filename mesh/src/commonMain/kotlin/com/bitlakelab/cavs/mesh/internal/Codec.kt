@@ -10,6 +10,7 @@ import com.bitlakelab.cavs.mesh.DeviceInfo
 import com.bitlakelab.cavs.mesh.EnsureEvent
 import com.bitlakelab.cavs.mesh.EnsureOptions
 import com.bitlakelab.cavs.mesh.GpuInfo
+import com.bitlakelab.cavs.mesh.ImageDetail
 import com.bitlakelab.cavs.mesh.InstalledModel
 import com.bitlakelab.cavs.mesh.Mask
 import com.bitlakelab.cavs.mesh.MemoryInfo
@@ -145,7 +146,14 @@ internal object Codec {
         }
         is Part.Image -> buildJsonObject {
             put("type", "image_url")
-            put("image_url", buildJsonObject { put("url", "data:${p.mime};base64,${Base64.encode(p.bytes)}") })
+            put("image_url", buildJsonObject {
+                put("url", "data:${p.mime};base64,${Base64.encode(p.bytes)}")
+                put("detail", when (p.detail) {
+                    ImageDetail.Auto -> "auto"
+                    ImageDetail.Low -> "low"
+                    ImageDetail.High -> "high"
+                })
+            })
         }
         is Part.Audio -> buildJsonObject {
             put("type", "input_audio")

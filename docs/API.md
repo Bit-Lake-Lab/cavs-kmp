@@ -86,7 +86,7 @@ OpenAI chat completions, with these parts honoured by the native engine:
 
 | field | meaning |
 |---|---|
-| `messages[].content` | a string, or an array of parts: `{"type": "text", "text"}`, `{"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,..."}}` (PNG/JPEG/WebP), `{"type": "input_audio", "input_audio": {"data": "<base64>", "format": "wav"}}` (any rate, mono or stereo; resampled to what the model wants) |
+| `messages[].content` | a string, or an array of parts: `{"type": "text", "text"}`, `{"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,...", "detail": "auto"}}` (`data:` URIs of PNG/JPEG/WebP only, no `http` URLs; `detail`: `low` 70 image tokens on Gemma 4, `high` 560, anything else 280), `{"type": "input_audio", "input_audio": {"data": "<base64 WAV>", "format": "wav"}}` (WAV only, any rate, mono or stereo; resampled to what the model wants). A model without the tower a part needs refuses it. `mesh.timings.image_ms` / `audio_ms` include decoding; a session's next turn reuses the cache past the image |
 | `tools`, `tool_choice` | OpenAI function tools; rendered with the model's own template (Gemma 4, FunctionGemma) |
 | `messages[].tool_calls`, `role: "tool"` + `tool_call_id` | the conversation around a call |
 | `temperature`, `top_p`, `top_k`, `min_p`, `seed`, `max_tokens`, `stop` | sampling; `temperature: 0` is greedy |
@@ -162,9 +162,11 @@ data class ChatMessage(val role: Role, val parts: List<Part>,
 enum class Role { System, User, Assistant, Tool }
 sealed interface Part {
     data class Text(val text: String) : Part
-    class Image(val bytes: ByteArray, val mime: String) : Part     // PNG/JPEG/WebP
+    class Image(val bytes: ByteArray, val mime: String,            // PNG/JPEG/WebP
+                val detail: ImageDetail = ImageDetail.Auto) : Part  // → image_url.detail
     class Audio(val wav: ByteArray) : Part                         // a WAV file's bytes
 }
+enum class ImageDetail { Auto, Low, High }                           // "auto" | "low" | "high"
 data class ToolSpec(val name: String, val description: String, val parametersJson: String)
 data class ToolCall(val id: String, val name: String, val argumentsJson: String)
 sealed interface ChatEvent {
@@ -196,7 +198,7 @@ data class DeviceInfo(val version: String, val engines: List<String>, val cpu: C
 data class CpuInfo(val arch: String, val cores: Int, val features: List<String>)
 data class GpuInfo(val name: String, val backend: String, val memory: Long)
 data class MemoryInfo(val total: Long, val available: Long)
-const val SDK_VERSION: String                                       // "0.1.0"
+const val SDK_VERSION: String                                       // "0.1.1"
 ```
 
 Additions in the SDK beyond the lines above, all with defaults so code written against

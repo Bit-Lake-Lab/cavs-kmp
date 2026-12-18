@@ -1,13 +1,21 @@
 package com.bitlakelab.cavs.mesh
 
+import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
+import kotlin.test.AfterTest
 import kotlin.test.Test
 
 /** The desktop JVM against a CAVS DB repository (see [TestSetup]); skipped without one. */
 class MeshJvmTest {
     private val setup = TestSetup.from(Files.createTempDirectory("cavs-kmp-test").toString(), System::getenv)
+
+    /** Models are large: nothing left in the temporary directory. */
+    @AfterTest
+    fun clean() {
+        File(setup.dataDir).deleteRecursively()
+    }
 
     @Test
     fun theRuntimeLoads() {
@@ -20,6 +28,21 @@ class MeshJvmTest {
         assumeTrue("needs CAVS_KMP_TEST_SOURCE and CAVS_KMP_TEST_MODEL", setup.ready)
         MeshScenarios.all(setup)
     }
+
+    @Test
+    fun media() = runBlocking {
+        val model = setup.gemma4
+        assumeTrue("needs CAVS_KMP_TEST_SOURCE and CAVS_KMP_TEST_GEMMA4", setup.ready && model != null)
+        CavsMesh.open(setup.config()).use { mesh ->
+            MeshScenarios.media(mesh, model!!, read(setup.image, "red-circle.png"), read(setup.audio, "remind-milk.wav"))
+        }
+    }
+
+    /** [path], or the test's own file of that [name]. */
+    private fun read(path: String?, name: String): ByteArray =
+        path?.let { File(it).readBytes() }
+            ?: javaClass.getResourceAsStream("/media/$name")?.use { it.readBytes() }
+            ?: File("src/commonTest/resources/media/$name").readBytes()
 
     private fun libraryPresent(): Boolean {
         val os = System.getProperty("os.name").lowercase()
