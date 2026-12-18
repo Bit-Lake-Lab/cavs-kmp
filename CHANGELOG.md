@@ -18,7 +18,10 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 - `samples/compose-chat`: a Compose Multiplatform app (Android, iOS, desktop) that connects to a
   model source, downloads and loads a model with progress, and streams a chat, with a desktop UI
   test and an end-to-end test against a real source.
-
+- Documentation: `docs/GETTING_STARTED.md` (adding the SDK per platform), `docs/HOW_IT_WORKS.md`
+  (downloads, verification, the cache and offline use, CPU and GPU, memory, threads, errors),
+  twelve guides under `docs/guides/`, and `docs/ROADMAP.md`; the README is now an overview with
+  a quick start.
 - `LICENSE` (Apache-2.0) and `NOTICE` for the SDK's source; `LICENSE-BINARIES.md` (draft) for the
   prebuilt runtime binaries.
 - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue and pull request templates, and
@@ -36,6 +39,9 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 - `scripts/build-natives.sh` (maintainers) no longer has a default runtime repository: set
   `CAVS_MESH_DIR` or `CAVS_MESH_REPO`.
+- The KDoc of `CavsMesh.ensure` says that later calls name the model by the reference it was
+  ensured with (not the `name@vN` in `EnsureEvent.Ready`), and uses bare names instead of
+  `name@latest` in its examples.
 
 ## [0.1.7] - 2026-12-18
 

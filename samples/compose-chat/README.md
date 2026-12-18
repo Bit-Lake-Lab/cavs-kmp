@@ -59,8 +59,10 @@ The first screen asks for the model source. To skip it, and load a model straigh
 ```
 
 Then open "CAVS chat". On the emulator, `http://10.0.2.2:8787` reaches a source on the machine
-running it (the sample allows plain HTTP only to that address and to `127.0.0.1`; see
-`res/xml/network_security_config.xml`). To connect and load a model at start:
+running it; on a device, `adb reverse tcp:8787 tcp:8787` makes `http://127.0.0.1:8787` reach
+it. (The runtime downloads with its own network code, so Android's cleartext policy does not
+apply to it; an app's own HTTP calls still need HTTPS or a network security configuration.)
+To connect and load a model at start:
 
 ```sh
 adb shell am start -n com.bitlakelab.cavs.sample.chat/.MainActivity \

@@ -49,7 +49,7 @@ gitignored; never commit them.
 | `./gradlew :mesh:connectedAndroidTest` | the same on an Android device or emulator | a device |
 
 The runtime scenarios pull real models from a model source (a CAVS DB repository) named by
-environment variables; the README's "Against `cavsdb serve`" section lists them.
+environment variables; [docs/guides/testing.md](docs/guides/testing.md) lists them.
 
 Before you open a pull request, run at least the `jvmTest` tasks above, and compile the
 targets your change touches (`./gradlew :mesh:compileKotlinIosSimulatorArm64` on a Mac,

@@ -38,7 +38,7 @@ char *cavs_mesh_catalog(CavsMesh *mesh, char **err);
  *                 "loaded": bool}]} */
 char *cavs_mesh_installed(CavsMesh *mesh, char **err);
 
-/* Unload and delete the local copy (chunks no other installed model shares).
+/* Unload and delete the local copy (what no other installed model uses).
  * -> {"removed": bool, "bytes_freed": N} */
 char *cavs_mesh_remove(CavsMesh *mesh, const char *model, char **err);
 

@@ -110,8 +110,7 @@ object MeshScenarios {
     /**
      * A pulled model is on the device once: what [CavsMesh.installed] reports for it, and
      * what the data directory holds where the platform can say ([dirSize]), is about the
-     * model's size in the catalog — not twice it, as when the engine's tensor files were a
-     * second copy of the repository's chunks. Call it with only [model] pulled.
+     * model's size in the catalog, not twice it. Call it with only [model] pulled.
      */
     suspend fun footprint(mesh: CavsMesh, model: String, dirSize: (() -> Long)? = null) {
         val name = model.substringBefore('@')

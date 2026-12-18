@@ -20,6 +20,10 @@ behaviour at the API level, never how the engine or the storage works inside.
   API-level header, then re-place it. Editing the copy here does not help: the next fetch
   overwrites it.
 - [ ] The release notes of the GitHub Releases (v0.1.7 onwards) and the packages' POMs.
+- [ ] `docs/HOW_IT_WORKS.md` was written for this review: it describes downloads ("only what is
+  missing", resuming, verification, offline use) by behaviour only. Confirm that level of
+  detail is acceptable before publishing, in particular the sentence about models that share
+  weights downloading only the difference.
 
 ## 2. Final licence terms
 
@@ -80,7 +84,8 @@ No tokens, keys, passwords, private IP addresses or local absolute paths were fo
 
 - [ ] A public model distribution for apps: today there is none. Apps set
   `MeshConfig.source` to a CAVS DB repository they run themselves. Publish its URL in the docs
-  and the sample once it exists, with its terms of use.
+  (README quick start, `docs/HOW_IT_WORKS.md`, `docs/guides/faq.md`) and the sample once it
+  exists, with its terms of use.
 - [ ] Model licences: models carry their own licences (Gemma terms, Apache-2.0, …); the catalog
   records them (`License.mustAccept`). Check the docs say so wherever they name a model.
 

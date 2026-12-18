@@ -14,8 +14,8 @@ A release of the SDK is:
 - The runtime's binaries for `natives/MESH_COMMIT` are in place: `scripts/build-natives.sh`
   (with the runtime's source) or `scripts/fetch-natives.sh --version <the version that
   shipped this runtime>`. A build without them publishes artifacts that compile but cannot run.
-- The tests in the README pass: the JVM tests, the iOS simulator and an Android device, against
-  a model source.
+- The tests in [Testing](guides/testing.md) pass: the JVM tests, the iOS simulator and an
+  Android device, against a model source; and the sample's end-to-end test.
 
 ## Publish
 
