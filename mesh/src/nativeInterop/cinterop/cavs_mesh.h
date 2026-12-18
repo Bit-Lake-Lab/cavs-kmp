@@ -93,9 +93,14 @@ char *cavs_mesh_remove(CavsMesh *mesh, const char *model, char **err);
 /* Free the engine's memory; the files stay. -> {"unloaded": bool} */
 char *cavs_mesh_unload(CavsMesh *mesh, const char *model, char **err);
 
-/* An OpenAI embeddings request ({"input": "..." | ["...", ...]}; parts such as
- * {"type": "image_url", ...} for a model that embeds images) -> an OpenAI embeddings
- * response ({"data": [{"index": i, "embedding": [...]}]}) with "mesh". */
+/* An OpenAI embeddings request ({"input": "..." | ["...", ...]}) -> an OpenAI embeddings
+ * response ({"data": [{"index": i, "embedding": [...]}]}) with "mesh". For a model with
+ * towers (EmbeddingGemma 2) an input may also be a part, {"type": "image_url",
+ * "image_url": {"url": "data:image/png;base64,...", "detail": "low"}} (PNG, JPEG, WebP;
+ * "detail" as in chat: low 70 soft tokens, high 560, 280 by default; or "max_soft_tokens":
+ * 70, 140, 280, 560 or 1120) or {"type": "input_audio",
+ * "input_audio": {"data": "<base64 WAV>", "format": "wav"}}, or a list of parts (text
+ * among them) embedded together: one embedding each input. */
 char *cavs_mesh_embed(CavsMesh *mesh, const char *model, const char *request, char **err);
 
 /* Forget the context a chat session (a request's "session") cached. -> {"reset": bool} */
@@ -107,18 +112,26 @@ char *cavs_mesh_session_reset(CavsMesh *mesh, const char *session, char **err);
  *     "memory": {"total": N, "available": N}}      (0: the system does not say) */
 char *cavs_mesh_device_info(CavsMesh *mesh, char **err);
 
-/* Speech to text. request: {"audio": {"data": "<base64 WAV>"}, "language": "en",
- * "timestamps": bool} -> {"text": "...", "segments": [{"start_ms", "end_ms", "text"}],
- * "mesh": {...}}. MESH-E-UNSUPPORTED from an engine that does not transcribe. */
+/* Speech to text (Parakeet TDT v3 on the native engine). request: {"audio": {"data":
+ * "<base64 WAV, or a data URL>"}, "language": "en" (optional: Parakeet tells languages
+ * apart itself), "timestamps": bool} -> {"text": "...", "segments": [{"start_ms", "end_ms",
+ * "text"}] (sentences; timed with "timestamps"), "words": [{"start_ms", "end_ms", "text"}]
+ * (with "timestamps"), "mesh": {..., "timings": {"load_ms", "audio_duration_ms",
+ * "compute_ms", "rtf"}}}. Any rate and channel count (resampled to 16 kHz).
+ * MESH-E-UNSUPPORTED from an engine that does not transcribe. */
 char *cavs_mesh_transcribe(CavsMesh *mesh, const char *model, const char *request, char **err);
 
 /* Text to speech. request: {"input": "...", "voice": "...", "speed": 1.0}
  * -> {"audio": {"data": "<base64 WAV>", "sample_rate": N}, "voices": [...], "mesh": {...}} */
 char *cavs_mesh_speak(CavsMesh *mesh, const char *model, const char *request, char **err);
 
-/* Interactive segmentation. request: {"image": {"data": "<base64 PNG/JPEG>"},
- * "points": [{"x": 0.5, "y": 0.5}]} (normalized)
- * -> {"mask": {"width": N, "height": N, "data": "<base64, a byte a pixel>"}, "mesh": {...}} */
+/* Interactive segmentation (Gallery's Magic touch). request: {"image": {"data": "<base64
+ * PNG/JPEG/WebP, or a data URL>"}, "strokes": [{"brush": "positive" | "negative" | "lasso",
+ * "points": [[x, y], ...]}]} or "points": [{"x": 0.5, "y": 0.5}] (positive taps); points are
+ * fractions of the width and height from the top left; "mask_format": "png" for a PNG mask
+ * -> {"mask": {"width": N, "height": N, "format": "raw" | "png", "data": "<base64, a byte a
+ * pixel, round(255 p), row by row>"}, "coverage": share above 1/2, "timings": {"load_ms",
+ * "image_ms" (0 when the picture is the last one's), "decode_ms"}, "mesh": {...}} */
 char *cavs_mesh_segment(CavsMesh *mesh, const char *model, const char *request, char **err);
 
 void cavs_mesh_free_string(char *s);

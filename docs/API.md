@@ -62,23 +62,38 @@ char *cavs_mesh_device_info(CavsMesh *mesh, char **err);
 ### Speech, segmentation and image embeddings (track E)
 
 ```c
-/* Speech to text. request: {"audio": {"data": "<base64 WAV>"}, "language": "en" (optional),
- *                           "timestamps": bool}
- * -> {"text": "...", "segments": [{"start_ms": N, "end_ms": N, "text": "..."}], "mesh": {...}} */
+/* Speech to text (Parakeet TDT v3, 25 European languages). request: {"audio": {"data":
+ * "<base64 WAV, any rate, mono or stereo>"}, "language": "en" (optional: the model tells
+ * languages apart itself), "timestamps": bool}
+ * -> {"text": "...", "segments": [{"start_ms": N, "end_ms": N, "text": "..."}] (sentences),
+ *     "words": [{"start_ms", "end_ms", "text"}] (with timestamps),
+ *     "mesh": {..., "timings": {"load_ms", "audio_duration_ms", "compute_ms", "rtf"}}} */
 char *cavs_mesh_transcribe(CavsMesh *mesh, const char *model, const char *request, char **err);
 
 /* Text to speech. request: {"input": "...", "voice": "...", "speed": 1.0}
  * -> {"audio": {"data": "<base64 WAV>", "sample_rate": N}, "voices": [...], "mesh": {...}} */
 char *cavs_mesh_speak(CavsMesh *mesh, const char *model, const char *request, char **err);
 
-/* Interactive segmentation. request: {"image": {"data": "<base64 PNG/JPEG>"},
- *                                     "points": [{"x": 0.5, "y": 0.5}]}   (normalized)
- * -> {"mask": {"width": N, "height": N, "data": "<base64, one byte a pixel, 0..255>"}, "mesh": {...}} */
+/* Interactive segmentation (Gallery's Magic touch, MediaPipe's interactive segmenter).
+ * request: {"image": {"data": "<base64 PNG/JPEG/WebP or a data URL>"},
+ *           "points": [{"x": 0.5, "y": 0.5}]}   (normalized from the top left: positive taps)
+ *       or "strokes": [{"brush": "positive" | "negative" | "lasso", "points": [{"x", "y"}, ...]}]
+ *       and "mask_format": "png" for a PNG mask instead of raw bytes
+ * -> {"mask": {"width": N, "height": N, "format": "raw", "data": "<base64, one byte a pixel,
+ *     0..255>"}, "coverage": share above 1/2, "timings": {"load_ms", "image_ms", "decode_ms"},
+ *     "mesh": {...}}
+ * The engine keeps the last image's encoding: more strokes on it cost only the decoder. */
 char *cavs_mesh_segment(CavsMesh *mesh, const char *model, const char *request, char **err);
 ```
 
-`cavs_mesh_embed` also takes image inputs for models that embed images (EmbeddingGemma-2):
-`{"input": [{"type": "text", "text": "..."}, {"type": "image_url", "image_url": {"url": "data:..."}}]}`.
+`cavs_mesh_embed` also takes images and sounds for models that embed them (EmbeddingGemma 2):
+each input is a string, a part, or a list of parts embedded together into one vector:
+`{"input": [{"type": "text", "text": "..."}, {"type": "image_url", "image_url": {"url":
+"data:...", "detail": "low"}}, {"type": "input_audio", "input_audio": {"data": "<base64 WAV>",
+"format": "wav"}}, [{"type": "text", "text": "a caption"}, {"type": "image_url", ...}]]}`.
+`detail` as in chat (`low` 70 soft tokens, `high` 560, 280 by default), or `max_soft_tokens`
+(70, 140, 280, 560, 1120). A model that embeds text alone answers `MESH-E-UNSUPPORTED`; so does
+an `http(s)` URL (the engine fetches nothing).
 
 ### Chat requests (`cavs_mesh_chat`, `cavs_mesh_chat_stream`)
 
@@ -130,12 +145,13 @@ class CavsMesh : AutoCloseable {
     suspend fun chat(model: String, request: ChatRequest): ChatResponse
     fun chatStream(model: String, request: ChatRequest): Flow<ChatEvent>
     suspend fun embed(model: String, inputs: List<String>): List<FloatArray>
-    suspend fun embedParts(model: String, inputs: List<Part>): List<FloatArray>   // text or image
+    suspend fun embedParts(model: String, inputs: List<Part>): List<FloatArray>   // text, image or sound
     suspend fun transcribe(model: String, wav: ByteArray, language: String? = null,
                            timestamps: Boolean = false): Transcript
     suspend fun speak(model: String, text: String, voice: String? = null,
                       speed: Float = 1f): Speech
     suspend fun segment(model: String, image: Part.Image, points: List<Point>): Mask
+    suspend fun segment(model: String, image: Part.Image, strokes: List<Stroke>): Mask   // JVM name segmentStrokes
     suspend fun resetSession(session: String)
     suspend fun deviceInfo(): DeviceInfo
     override fun close()
@@ -181,11 +197,15 @@ data class Timings(val loadMs: Long, val prefillMs: Long, val ttftMs: Long, val 
                    val prefillTps: Double, val decodeTps: Double, val reusedTokens: Int,
                    val imageMs: Long = 0, val audioMs: Long = 0)
 class CavsMeshException(val code: String, message: String) : RuntimeException(message)
-data class Transcript(val text: String, val segments: List<Segment>)
+data class Transcript(val text: String, val segments: List<Segment>,
+                      val words: List<Segment> = emptyList())   // words with timestamps
 data class Segment(val startMs: Long, val endMs: Long, val text: String)
 class Speech(val wav: ByteArray, val sampleRate: Int, val voices: List<String>)
 data class Point(val x: Float, val y: Float)                       // normalized 0..1
-class Mask(val width: Int, val height: Int, val alpha: ByteArray)   // one byte a pixel
+enum class Brush { Positive, Negative, Lasso }
+data class Stroke(val points: List<Point>, val brush: Brush = Brush.Positive)
+class Mask(val width: Int, val height: Int, val alpha: ByteArray,  // one byte a pixel
+           val coverage: Float = 0f)                               // share above 1/2
 data class RemoteModel(val name: String, val version: String, val manifestId: String,
                        val bytes: Long, val format: String,
                        val labels: Map<String, String> = emptyMap()) {
@@ -198,7 +218,7 @@ data class DeviceInfo(val version: String, val engines: List<String>, val cpu: C
 data class CpuInfo(val arch: String, val cores: Int, val features: List<String>)
 data class GpuInfo(val name: String, val backend: String, val memory: Long)
 data class MemoryInfo(val total: Long, val available: Long)
-const val SDK_VERSION: String                                       // "0.1.1"
+const val SDK_VERSION: String                                       // "0.1.2"
 ```
 
 Additions in the SDK beyond the lines above, all with defaults so code written against

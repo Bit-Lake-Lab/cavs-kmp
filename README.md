@@ -11,7 +11,7 @@ The contract between the runtime, this SDK and the apps is [docs/API.md](docs/AP
 
 ## Using it in an app
 
-Coordinates: `com.bitlakelab.cavs:mesh:0.1.1` and `com.bitlakelab.cavs:models:0.1.1` (Gradle
+Coordinates: `com.bitlakelab.cavs:mesh:0.1.2` and `com.bitlakelab.cavs:models:0.1.2` (Gradle
 module metadata picks the Android, JVM or iOS variant; the per-target artifacts are
 `mesh-android`, `mesh-jvm`, `mesh-iosarm64`, `mesh-iossimulatorarm64`, and the same for
 `models`).
@@ -43,8 +43,8 @@ dependencyResolutionManagement {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("com.bitlakelab.cavs:mesh:0.1.1")
-            implementation("com.bitlakelab.cavs:models:0.1.1")
+            implementation("com.bitlakelab.cavs:mesh:0.1.2")
+            implementation("com.bitlakelab.cavs:models:0.1.2")
         }
     }
 }
@@ -61,7 +61,7 @@ To try a change before it is published, publish this repository to `~/.m2` and p
 
 ```sh
 scripts/build-natives.sh            # the runtime's binaries; see below
-./gradlew publishToMavenLocal       # ~/.m2/repository/com/bitlakelab/cavs/{mesh,models}*/0.1.1
+./gradlew publishToMavenLocal       # ~/.m2/repository/com/bitlakelab/cavs/{mesh,models}*/0.1.2
 ```
 
 ```kotlin
@@ -128,8 +128,9 @@ native work. Calls run on `Dispatchers.IO`; one `CavsMesh` serves the whole app.
 ## The runtime's binaries
 
 They are built from cavs-mesh (`orelvis15/cavs-mesh`) at the commit in
-[natives/MESH_COMMIT](natives/MESH_COMMIT) (`b193f57`, runtime 0.6.0 plus images and sound in chat, for SDK 0.1.1) and are not
-kept in git:
+[natives/MESH_COMMIT](natives/MESH_COMMIT) and are not kept in git. For SDK 0.1.2 that is
+`858e517`: main after the 0.6.0 release, so the runtime still reports 0.6.0, with images and
+sound in chat (0.1.1 pinned `b193f57` for them), speech, segmentation and media embeddings.
 
 ```sh
 scripts/build-natives.sh                 # clone/update .natives/cavs-mesh at that commit, build, place
@@ -197,11 +198,24 @@ and simulator) or by instrumentation arguments (Android), and are skipped withou
 | `CAVS_KMP_TEST_EMBED` | a model to embed with (the chat model when unset) |
 | `CAVS_KMP_TEST_GEMMA4` | Gemma 4 E2B imported with its towers (`gemma-4-e2b-it@v1`), for the `media` tests: a red circle (PNG) and a spoken request (WAV) |
 | `CAVS_KMP_TEST_IMAGE`, `CAVS_KMP_TEST_AUDIO` | other files for them (default: `mesh/src/commonTest/resources/media`, which the Android test APK carries as assets) |
+| `CAVS_KMP_TEST_SEGMENT` | an interactive segmenter (`magic-touch@v1`), for `segment` with taps and strokes |
+| `CAVS_KMP_TEST_EMBED_MEDIA` | a model that embeds images and sounds (`embeddinggemma-2@v1`), for `embedParts` |
+| `CAVS_KMP_TEST_TRANSCRIBE` | speech to text (`parakeet-tdt-0.6b-v3@v1`) |
+| `CAVS_KMP_TEST_SPEAK` | text to speech (`kokoro-82m@v1`); read back with the transcriber when both are set |
 
 Gemma 4 keeps its vision and audio towers when cavs-mesh (at the pinned commit or later)
 imports it from its Hugging Face directory:
 `cavs-mesh import <gemma-4-E2B-it dir> --type Q4_K_M --tensor-type per_layer_token_embd=Q2_K --tensor-type token_embd=Q4_K --into <repo> --name gemma-4-e2b-it`,
 then `cavsdb model sign <repo> gemma-4-e2b-it --key <key>`.
+
+The speech, segmentation and media embedding scenarios (`SpeechScenarios.kt`, the
+`speechAndSegmentation` test on every platform) need the repository and any of the last four
+(or `CAVS_KMP_TEST_EMBED`, for a text embedder such as `embeddinggemma-300m@v1`, which must
+refuse an image); they need no chat model. Their inputs are made for the tests (`TestMedia.kt`: a PNG of a disc
+and a rectangle, a WAV of macOS `say`). The models go into the repository with `cavs-mesh
+import` (`cavs-mesh import interactive_segmentation.task --into <repo> --name magic-touch`;
+`cavs-mesh import <hf dir> --type Q8_0 --into <repo> --name embeddinggemma-2` or
+`--name parakeet-tdt-0.6b-v3`).
 
 Desktop and simulator (the simulator shares the Mac's network, and the Gradle task passes these
 variables to it):

@@ -64,4 +64,15 @@ class MeshDeviceTest {
         }
         dir.deleteRecursively()
     }
+
+    @Test
+    fun speechAndSegmentation(): Unit = runBlocking {
+        val dir = File(context.cacheDir, "cavs-kmp-speech-${System.nanoTime()}")
+        val speech = SpeechSetup.from(dir.absolutePath) { name ->
+            args.getString(name)?.let { if (name == "CAVS_KMP_TEST_REQUIRES") it.replace('+', ' ') else it }
+        }
+        assumeTrue("needs CAVS_KMP_TEST_SOURCE and a CAVS_KMP_TEST_SEGMENT, _EMBED_MEDIA, _TRANSCRIBE or _SPEAK model", speech.ready)
+        SpeechScenarios.all(speech)
+        dir.deleteRecursively()
+    }
 }

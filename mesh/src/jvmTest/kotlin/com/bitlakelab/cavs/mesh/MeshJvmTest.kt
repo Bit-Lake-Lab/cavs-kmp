@@ -44,6 +44,13 @@ class MeshJvmTest {
             ?: javaClass.getResourceAsStream("/media/$name")?.use { it.readBytes() }
             ?: File("src/commonTest/resources/media/$name").readBytes()
 
+    @Test
+    fun speechAndSegmentation() = runBlocking {
+        val speech = SpeechSetup.from(Files.createTempDirectory("cavs-kmp-speech").toString(), System::getenv)
+        assumeTrue("needs CAVS_KMP_TEST_SOURCE and a CAVS_KMP_TEST_SEGMENT, _EMBED_MEDIA, _TRANSCRIBE or _SPEAK model", speech.ready)
+        SpeechScenarios.all(speech)
+    }
+
     private fun libraryPresent(): Boolean {
         val os = System.getProperty("os.name").lowercase()
         val platform = when {

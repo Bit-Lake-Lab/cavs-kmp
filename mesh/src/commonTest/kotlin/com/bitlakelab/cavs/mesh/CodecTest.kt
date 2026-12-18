@@ -152,4 +152,35 @@ class CodecTest {
         assertFalse(tr.containsKey("language"))
         assertEquals(JsonPrimitive(true), tr["timestamps"])
     }
+
+    @Test
+    fun strokesWordsAndSounds() {
+        val req = parse(
+            Codec.segmentStrokesRequest(
+                Part.Image(byteArrayOf(1), "image/png"),
+                listOf(Stroke(listOf(Point(0.1f, 0.2f), Point(0.3f, 0.4f)), Brush.Negative), Stroke(listOf(Point(0.5f, 0.5f)))),
+            ),
+        )
+        assertEquals("AQ==", req["image"]!!.jsonObject["data"]!!.jsonPrimitive.content)
+        val strokes = req["strokes"]!!.jsonArray
+        assertEquals("negative", strokes[0].jsonObject["brush"]!!.jsonPrimitive.content)
+        assertEquals("positive", strokes[1].jsonObject["brush"]!!.jsonPrimitive.content)
+        assertEquals("0.3", strokes[0].jsonObject["points"]!!.jsonArray[1].jsonObject["x"]!!.jsonPrimitive.content)
+
+        val mask = Codec.mask("""{"mask":{"width":1,"height":1,"format":"raw","data":"/w=="},"coverage":0.25}""")
+        assertEquals(0.25f, mask.coverage)
+
+        val t = Codec.transcript(
+            """{"text":"hi there","segments":[{"start_ms":0,"end_ms":900,"text":"hi there"}],""" +
+                """"words":[{"start_ms":0,"end_ms":300,"text":"hi"},{"start_ms":400,"end_ms":900,"text":"there"}]}""",
+        )
+        assertEquals(listOf("hi", "there"), t.words.map { it.text })
+        assertEquals(400L, t.words[1].startMs)
+        assertTrue(Codec.transcript("""{"text":"x","segments":[]}""").words.isEmpty())
+
+        val e = parse(Codec.embedPartsRequest("m", listOf(Part.Text("a"), Part.Audio(byteArrayOf(1, 2, 3)))))
+        val input = e["input"]!!.jsonArray
+        assertEquals("input_audio", input[1].jsonObject["type"]!!.jsonPrimitive.content)
+        assertEquals("AQID", input[1].jsonObject["input_audio"]!!.jsonObject["data"]!!.jsonPrimitive.content)
+    }
 }

@@ -142,18 +142,40 @@ data class Timings(
 /** A failure of the runtime; [code] is `MESH-E-…` (`MESH-E-CANCELLED`, `MESH-E-UNSUPPORTED`…). */
 class CavsMeshException(val code: String, message: String) : RuntimeException(message)
 
-data class Transcript(val text: String, val segments: List<Segment>)
+/**
+ * What was said: the text, its sentences ([segments]) and, when asked for with `timestamps`,
+ * its [words], each with its times.
+ */
+data class Transcript(val text: String, val segments: List<Segment>, val words: List<Segment> = emptyList())
 
 data class Segment(val startMs: Long, val endMs: Long, val text: String)
 
 /** A WAV file's bytes, its sample rate, and the voices the model has. */
 class Speech(val wav: ByteArray, val sampleRate: Int, val voices: List<String>)
 
-/** A point on an image, normalized to 0..1. */
+/** A point on an image, normalized to 0..1 from the top left. */
 data class Point(val x: Float, val y: Float)
 
-/** One byte a pixel, row by row, 0..255. */
-class Mask(val width: Int, val height: Int, val alpha: ByteArray)
+/** What a [Stroke] says about the pixels it covers (Gallery's Magic touch brushes). */
+enum class Brush {
+    /** Part of the object. */
+    Positive,
+
+    /** Not part of it. */
+    Negative,
+
+    /** Drawn around the object. */
+    Lasso,
+}
+
+/** A stroke drawn over an image: its points, normalized, in the order drawn. */
+data class Stroke(val points: List<Point>, val brush: Brush = Brush.Positive)
+
+/**
+ * One byte a pixel, row by row, 0..255 (the model's probability that the pixel is the
+ * object's); [coverage] is the share of pixels above one half.
+ */
+class Mask(val width: Int, val height: Int, val alpha: ByteArray, val coverage: Float = 0f)
 
 /** A model the source offers. */
 data class RemoteModel(

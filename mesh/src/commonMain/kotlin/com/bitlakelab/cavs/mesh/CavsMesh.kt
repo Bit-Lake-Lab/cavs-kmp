@@ -5,6 +5,7 @@ import com.bitlakelab.cavs.mesh.internal.Gate
 import com.bitlakelab.cavs.mesh.internal.NativeMesh
 import com.bitlakelab.cavs.mesh.internal.nativeRuntimeVersion
 import com.bitlakelab.cavs.mesh.internal.openNativeMesh
+import kotlin.jvm.JvmName
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -129,11 +130,17 @@ class CavsMesh private constructor(private val native: NativeMesh) : AutoCloseab
     suspend fun embed(model: String, inputs: List<String>): List<FloatArray> =
         Codec.embeddings(io { embed(model, Codec.embedRequest(model, inputs)) })
 
-    /** One embedding per input (text or image), in order, for models that embed images. */
+    /**
+     * One embedding per input (text, an image or a sound), in order, for models that embed
+     * them (EmbeddingGemma 2); a model that embeds text alone fails with `MESH-E-UNSUPPORTED`.
+     */
     suspend fun embedParts(model: String, inputs: List<Part>): List<FloatArray> =
         Codec.embeddings(io { embed(model, Codec.embedPartsRequest(model, inputs)) })
 
-    /** Speech to text. */
+    /**
+     * Speech to text (Parakeet TDT v3): a WAV of any rate, mono or stereo. [timestamps]
+     * times the sentences and words.
+     */
     suspend fun transcribe(
         model: String,
         wav: ByteArray,
@@ -145,9 +152,18 @@ class CavsMesh private constructor(private val native: NativeMesh) : AutoCloseab
     suspend fun speak(model: String, text: String, voice: String? = null, speed: Float = 1f): Speech =
         Codec.speech(io { speak(model, Codec.speakRequest(text, voice, speed)) })
 
-    /** The object under [points] (normalized), as a mask the size of the image. */
+    /** The object under [points] (normalized taps on it), as a mask the size of the image. */
     suspend fun segment(model: String, image: Part.Image, points: List<Point>): Mask =
         Codec.mask(io { segment(model, Codec.segmentRequest(image, points)) })
+
+    /**
+     * The object the [strokes] mark (Gallery's Magic touch: positive and negative brushes,
+     * or a lasso), as a mask the size of the image. The runtime keeps the last image's
+     * encoding, so strokes on the same image answer faster.
+     */
+    @JvmName("segmentStrokes")
+    suspend fun segment(model: String, image: Part.Image, strokes: List<Stroke>): Mask =
+        Codec.mask(io { segment(model, Codec.segmentStrokesRequest(image, strokes)) })
 
     /** Forget the context the chat [session] cached. */
     suspend fun resetSession(session: String) {
