@@ -41,7 +41,7 @@ class CodecTest {
         val r = ChatRequest(
             messages = listOf(
                 ChatMessage.system("Be brief."),
-                ChatMessage(Role.User, listOf(Part.Text("What is this?"), Part.Image(byteArrayOf(1, 2, 3), "image/png"), Part.Audio(byteArrayOf(4)))),
+                ChatMessage(Role.User, listOf(Part.Text("What is this?"), Part.Image(byteArrayOf(1, 2, 3), "image/png"), Part.Audio(byteArrayOf(4)), Part.Image(byteArrayOf(5), "image/jpeg", ImageDetail.Low))),
                 ChatMessage(Role.Assistant, emptyList(), toolCalls = listOf(call)),
                 ChatMessage.tool("call_1", """{"ok":true}"""),
             ),
@@ -56,8 +56,10 @@ class CodecTest {
         assertEquals("Be brief.", m[0].jsonObject["content"]!!.jsonPrimitive.content)
         val parts = m[1].jsonObject["content"]!!.jsonArray
         assertEquals("text", parts[0].jsonObject["type"]!!.jsonPrimitive.content)
-        assertEquals("data:image/png;base64,AQID", parts[1].jsonObject["image_url"]!!.jsonObject["url"]!!.jsonPrimitive.content)
-        assertEquals("wav", parts[2].jsonObject["input_audio"]!!.jsonObject["format"]!!.jsonPrimitive.content)
+        // The runtime's shapes, exactly: OpenAI's image_url (a data: URI, a detail) and input_audio.
+        assertEquals(parse("""{"type":"image_url","image_url":{"url":"data:image/png;base64,AQID","detail":"auto"}}"""), parts[1].jsonObject)
+        assertEquals(parse("""{"type":"input_audio","input_audio":{"data":"BA==","format":"wav"}}"""), parts[2].jsonObject)
+        assertEquals(parse("""{"type":"image_url","image_url":{"url":"data:image/jpeg;base64,BQ==","detail":"low"}}"""), parts[3].jsonObject)
         val tc = m[2].jsonObject["tool_calls"]!!.jsonArray[0].jsonObject
         assertEquals("""{"on":true}""", tc["function"]!!.jsonObject["arguments"]!!.jsonPrimitive.content, "arguments travel as a JSON string")
         assertEquals("", m[2].jsonObject["content"]!!.jsonPrimitive.content)

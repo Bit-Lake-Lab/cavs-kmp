@@ -47,4 +47,21 @@ class MeshDeviceTest {
         }
         dir.deleteRecursively()
     }
+
+    /** An image and a sound on Gemma 4 (CAVS_KMP_TEST_GEMMA4); the files are in the test APK. */
+    @Test
+    fun media(): Unit = runBlocking {
+        val dir = File(context.cacheDir, "cavs-kmp-media-${System.nanoTime()}")
+        val setup = TestSetup.from(dir.absolutePath) { name ->
+            args.getString(name)?.let { if (name == "CAVS_KMP_TEST_REQUIRES") it.replace('+', ' ') else it }
+        }
+        val model = setup.gemma4
+        assumeTrue("needs CAVS_KMP_TEST_SOURCE and CAVS_KMP_TEST_GEMMA4", setup.ready && model != null)
+        val assets = InstrumentationRegistry.getInstrumentation().context.assets
+        fun read(name: String) = assets.open("media/$name").use { it.readBytes() }
+        CavsMesh.open(setup.config()).use { mesh ->
+            MeshScenarios.media(mesh, model!!, read("red-circle.png"), read("remind-milk.wav"))
+        }
+        dir.deleteRecursively()
+    }
 }

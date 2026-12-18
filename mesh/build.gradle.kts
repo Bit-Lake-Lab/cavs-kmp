@@ -114,6 +114,13 @@ android {
     }
 }
 
+// The media the device tests send (src/commonTest/resources/media), as the test APK's assets.
+androidComponents {
+    onVariants { variant ->
+        variant.androidTest?.sources?.assets?.addStaticSourceDirectory("src/commonTest/resources")
+    }
+}
+
 // The integration tests read where the models are from the environment; pass it through.
 val testEnv = listOf(
     "CAVS_KMP_TEST_SOURCE", "CAVS_KMP_TEST_TOKEN", "CAVS_KMP_TEST_REQUIRES", "CAVS_KMP_TEST_MODEL",
@@ -121,8 +128,15 @@ val testEnv = listOf(
     "CAVS_KMP_TEST_GEMMA4", "CAVS_KMP_TEST_IMAGE", "CAVS_KMP_TEST_AUDIO",
 )
 
+// The media the tests send, unless the environment names others.
+val testMedia = mapOf(
+    "CAVS_KMP_TEST_IMAGE" to file("src/commonTest/resources/media/red-circle.png").absolutePath,
+    "CAVS_KMP_TEST_AUDIO" to file("src/commonTest/resources/media/remind-milk.wav").absolutePath,
+)
+fun testValue(k: String): String? = System.getenv(k) ?: testMedia[k]
+
 tasks.withType<Test>().configureEach {
-    testEnv.forEach { k -> System.getenv(k)?.let { environment(k, it) } }
+    testEnv.forEach { k -> testValue(k)?.let { environment(k, it) } }
     testLogging {
         events("passed", "skipped", "failed")
         showStandardStreams = true
@@ -132,5 +146,5 @@ tasks.withType<Test>().configureEach {
 
 tasks.withType<KotlinNativeSimulatorTest>().configureEach {
     // simctl hands SIMCTL_CHILD_<name> to the test process as <name>.
-    testEnv.forEach { k -> System.getenv(k)?.let { environment("SIMCTL_CHILD_$k", it) } }
+    testEnv.forEach { k -> testValue(k)?.let { environment("SIMCTL_CHILD_$k", it) } }
 }

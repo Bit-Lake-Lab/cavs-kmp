@@ -85,12 +85,21 @@ enum class Role { System, User, Assistant, Tool }
 sealed interface Part {
     data class Text(val text: String) : Part
 
-    /** PNG, JPEG or WebP bytes; [mime] as `image/png`, `image/jpeg`, `image/webp`. */
-    class Image(val bytes: ByteArray, val mime: String) : Part
+    /**
+     * PNG, JPEG or WebP bytes; [mime] as `image/png`, `image/jpeg`, `image/webp`. [detail]:
+     * how many tokens the model spends on it (OpenAI's `detail`).
+     */
+    class Image(val bytes: ByteArray, val mime: String, val detail: ImageDetail = ImageDetail.Auto) : Part
 
     /** A WAV file's bytes (any rate, mono or stereo). */
     class Audio(val wav: ByteArray) : Part
 }
+
+/**
+ * How finely a model looks at an image: Gemma 4 spends 70 tokens on it at [Low], 560 at
+ * [High], 280 at [Auto].
+ */
+enum class ImageDetail { Auto, Low, High }
 
 /** An OpenAI function tool; [parametersJson] is its JSON Schema. */
 data class ToolSpec(val name: String, val description: String, val parametersJson: String)
