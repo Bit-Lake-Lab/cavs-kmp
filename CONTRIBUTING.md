@@ -21,7 +21,7 @@ The Gradle wrapper (`./gradlew`) downloads the right Gradle version.
 
 ```sh
 git clone <this repository> && cd cavs-kmp
-./gradlew :models:jvmTest :mesh:jvmTest   # compiles and runs the unit tests
+./gradlew :models:jvmTest :mesh:jvmTest :compose:jvmTest   # compiles and runs the unit tests
 ```
 
 That works on a fresh clone: without the runtime's binaries everything compiles, and the tests
@@ -43,6 +43,7 @@ gitignored; never commit them.
 |---|---|---|
 | `./gradlew :models:jvmTest` | the catalog, `DeviceFit` | nothing |
 | `./gradlew :mesh:jvmTest` | the JSON mapping; the runtime scenarios when configured | the binaries and a model source for the scenarios |
+| `./gradlew :compose:jvmTest` | the Compose state holders and the chat list (desktop UI tests) | nothing |
 | `./gradlew :mesh:iosSimulatorArm64Test` | the same on an iOS simulator | macOS, a booted simulator named by `cavs.ios.simulator` |
 | `./gradlew :mesh:connectedAndroidTest` | the same on an Android device or emulator | a device |
 

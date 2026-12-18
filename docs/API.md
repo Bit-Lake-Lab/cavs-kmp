@@ -238,7 +238,55 @@ Blocking native calls run on `Dispatchers.IO`. Cancelling the collector of `ensu
 `chatStream` cancels the native work (the callback returns 0). `CavsMesh` is safe to share
 between coroutines.
 
-## 3. Model catalog (`com.bitlakelab.cavs.models`)
+## 3. Compose layer (`com.bitlakelab.cavs.compose`)
+
+Lean helpers for Compose Multiplatform apps, over the API above (no new C ABI):
+
+```kotlin
+@Composable fun rememberCavsMesh(config: MeshConfig): CavsMesh      // closed when it leaves the composition
+val LocalCavsMesh: ProvidableCompositionLocal<CavsMesh>
+
+sealed interface ModelState {                                          // what a ModelStateHolder shows
+    data object Idle
+    data class Downloading(val bytesDone: Long, val bytesTotal: Long) { val fraction: Float? }
+    data class Loading(val phase: String, val done: Long = 0, val total: Long = 0) { val fraction: Float? }
+    data class Ready(val ready: EnsureEvent.Ready) { val model: String }
+    data class Failed(val error: Throwable) { val code: String? }
+}
+class ModelStateHolder(scope: CoroutineScope, ensure: (String, EnsureOptions) -> Flow<EnsureEvent>) {
+    val state: ModelState; val requested: String?
+    fun load(model: String, options: EnsureOptions = EnsureOptions()); fun cancel()
+}
+@Composable fun rememberModelState(mesh: CavsMesh): ModelStateHolder
+
+data class ChatEntry(val id: Long, val role: Role, val text: String, val attachments: List<Part> = emptyList(),
+                     val isStreaming: Boolean = false, val response: ChatResponse? = null,
+                     val stopped: Boolean = false, val error: Throwable? = null)
+data class ChatSettings(val systemPrompt: String? = null, val temperature: Float? = null, val topK: Int? = null,
+                        val topP: Float? = null, val maxTokens: Int? = null, val reasoning: Boolean = false)
+class ChatState(scope: CoroutineScope, chatStream: (String, ChatRequest) -> Flow<ChatEvent>,
+                resetSession: (suspend (String) -> Unit)? = null, textUpdateMs: Long = 33) {
+    val messages: List<ChatEntry>; val isStreaming: Boolean; val error: Throwable?
+    var settings: ChatSettings; val session: String
+    fun send(model: String, text: String, attachments: List<Part> = emptyList()): Boolean
+    fun stop(); fun clear()
+}
+@Composable fun rememberChatState(mesh: CavsMesh): ChatState
+
+@Composable fun ChatMessageList(messages: List<ChatEntry>, modifier: Modifier = Modifier, listState: LazyListState = …,
+                                contentPadding: PaddingValues = …, verticalArrangement: Arrangement.Vertical = …,
+                                scrollToBottom: @Composable BoxScope.(onClick: () -> Unit) -> Unit = {},
+                                message: @Composable LazyItemScope.(ChatEntry) -> Unit)
+class FollowBottomState { var following: Boolean }
+@Composable fun rememberFollowBottom(listState: LazyListState, newestUserMessage: Any? = null): FollowBottomState
+fun Modifier.followBottom(state: FollowBottomState): Modifier
+suspend fun LazyListState.scrollToEnd(stillWanted: () -> Boolean = { true })
+```
+
+A streaming answer reaches the snapshot at most every `textUpdateMs`; the list follows the end
+at the next frame, without animation, never inside a layout pass.
+
+## 4. Model catalog (`com.bitlakelab.cavs.models`)
 
 Pure Kotlin (kotlinx.serialization, Ktor client). An app ships a catalog and may refresh it from
 a URL. One entry per model a user can pick:

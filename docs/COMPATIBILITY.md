@@ -55,4 +55,5 @@ runtime's build produces them, but no release carries them yet.
 | JDK (to build this repository) | 21 |
 
 Apps use the same `kotlinx-coroutines` major version (1.x). The `models` module brings Ktor 3
-and `kotlinx-serialization` 1.x.
+and `kotlinx-serialization` 1.x. The `compose` module (from 0.1.8) is built against Compose
+Multiplatform 1.13 and needs that version or later in the app.

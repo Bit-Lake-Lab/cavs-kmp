@@ -33,3 +33,4 @@ dependencyResolutionManagement {
 
 include(":mesh")
 include(":models")
+include(":compose")
