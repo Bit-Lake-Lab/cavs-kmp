@@ -125,41 +125,37 @@ native work. Calls run on `Dispatchers.IO`; one `CavsMesh` serves the whole app.
   Models are large: keep `dataDir` under Application Support (not Caches) and exclude it from
   iCloud backup.
 
-A pulled model takes about its own size in `dataDir` (Gemma 4 E2B: 2.7 GB): the engine's tensor
-files are the only copy, checked against the repository's hashes as they are written; an
-interrupted pull resumes where it stopped. `installed()` reports each model's `bytesOnDisk`.
-On Metal the GPU reads the weights from those files rather than from a copy, so a loaded model
-adds little to the app's memory footprint; the vision and audio towers are made ready with the
-first image or sound.
+A pulled model takes about its own size in `dataDir` (Gemma 4 E2B: about 2.7 GB); an interrupted
+pull resumes where it stopped, and `installed()` reports each model's `bytesOnDisk`.
 
 ## The runtime's binaries
 
-They are built from cavs-mesh (`orelvis15/cavs-mesh`) at the commit in
-[natives/MESH_COMMIT](natives/MESH_COMMIT) and are not kept in git. For SDK 0.1.7 that is
-`838b588`: main after the 0.6.0 release, so the runtime still reports 0.6.0, with images and
-sound in chat (0.1.1 pinned `b193f57` for them), speech, segmentation and media embeddings
-(0.1.2, `858e517`), Gemma 4's vision tower on the GPU and a pulled model kept once on the
-device (0.1.3, `ede93fa`), Gemma 3n E2B and E4B (text; 0.1.4, `e42fb4c`), and two more voices
-for `speak`: Kyutai's Pocket TTS (seven languages) and Gradium's Phonon 31M (0.1.5,
-`119545f`); then the GPU reading its weights from the model's files on Metal instead of copying
-them, the towers made ready with the first image or sound, Gemma 4 E4B's output matrix split
-past the GPU's largest buffer (it runs on the iOS simulator's GPU), and a faster warm load
-(0.1.6, `2ffd0bd`); then Android GPUs: a GPU that fails under a model fails the call with
-`MESH-E-ENGINE` ("the GPU failed: …") and unloads the model instead of aborting the app, no
-panic crosses the C or JNI boundary (`MESH-E-INTERNAL`; on Android the panic and the runtime's
-log go to logcat, tag `cavs-mesh`), and a Pixel 10 Pro's PowerVR GPU runs Gemma 4.
+The CAVS Mesh runtime is closed source. This repository builds against its prebuilt binaries,
+pinned by commit in [natives/MESH_COMMIT](natives/MESH_COMMIT) (`838b588` for SDK 0.1.7) and kept
+out of git. Without them everything compiles; the tests that need the runtime are skipped, and
+linking an iOS executable fails.
+
+**Everyone**: download them, prebuilt and checksummed, from this repository's GitHub Release:
 
 ```sh
-scripts/build-natives.sh                 # clone/update .natives/cavs-mesh at that commit, build, place
-CAVS_MESH_DIR=~/src/cavs-mesh scripts/build-natives.sh   # an existing checkout at that commit
-scripts/build-natives.sh --no-build      # place what cavs-mesh's out/sdk/ already holds
-scripts/bump-natives.sh origin/main 0.2.0   # pin another commit, rebuild, set the version
+scripts/fetch-natives.sh                   # every platform, for VERSION_NAME in gradle.properties
+scripts/fetch-natives.sh --platform jvm    # only the desktop libraries (also: android, ios)
+scripts/fetch-natives.sh --version 0.1.7   # another release's
 ```
 
-cavs-mesh's `scripts/build-sdk.sh` builds the C ABI library (`mesh-ffi`) with the native engine
-and its GPU path (wgpu: Metal on Apple, Vulkan on Android), without llama.cpp or Candle. It
-needs Rust (`rustup`, with the Android and iOS targets), the Android NDK and Xcode.
-They land in:
+It checks each archive against the release's `SHA256SUMS`, each file against the archive's own
+sums, and that the archive was built from `natives/MESH_COMMIT`.
+
+**Maintainers with access to the runtime's source** build them instead:
+
+```sh
+CAVS_MESH_DIR=<runtime checkout at that commit> scripts/build-natives.sh
+CAVS_MESH_REPO=<runtime git URL> scripts/build-natives.sh   # clones into .natives/ (gitignored)
+scripts/build-natives.sh --no-build                         # place what the checkout already built
+scripts/package-natives.sh                                  # the release archives, from what is placed
+```
+
+Either way they land in:
 
 | platform | path |
 |---|---|
@@ -168,20 +164,16 @@ They land in:
 | iOS | `mesh/natives/{ios-arm64,ios-simulator-arm64}/libmesh_ffi.a` |
 | header | `mesh/src/nativeInterop/cinterop/cavs_mesh.h` (the cinterop definition is `cavs_mesh.def` beside it) |
 
-Without them everything compiles; the desktop and device tests that need the runtime are
-skipped, and linking an iOS executable fails.
+### Bumping the runtime (maintainers)
 
-### Bumping the runtime
-
-1. `scripts/bump-natives.sh <cavs-mesh ref> [new SDK version]`: resolves the ref, writes
+1. `scripts/bump-natives.sh <runtime ref> [new SDK version]`: resolves the ref, writes
    `natives/MESH_COMMIT`, sets `VERSION_NAME` in `gradle.properties` when a version is given,
-   then builds and places the binaries. `CAVS_MESH_DIR=<checkout> scripts/bump-natives.sh <ref>
-   <version> --no-build` reuses a checkout whose `out/sdk/` was already built at that commit.
-2. Update `mesh/src/nativeInterop/cinterop/cavs_mesh.def` if the C ABI's link needs changed
-   (cavs-mesh writes them to `out/sdk/ios-*/link.txt`), and `docs/API.md` and the mapping in
-   `mesh/src/commonMain` if the C ABI did.
+   then builds and places the binaries.
+2. Update `mesh/src/nativeInterop/cinterop/cavs_mesh.def` if the static library's link needs
+   changed, and `docs/API.md` and the mapping in `mesh/src/commonMain` if the C ABI did.
 3. Run every test below against `cavsdb serve`, then open a PR with the new `MESH_COMMIT` (and
-   version); publish from `main` after it merges.
+   version); publish from `main` after it merges, and attach `scripts/package-natives.sh`'s
+   archives to the version's GitHub Release.
 
 ## Building, testing, publishing
 
@@ -220,19 +212,15 @@ and simulator) or by instrumentation arguments (Android), and are skipped withou
 | `CAVS_KMP_TEST_TRANSCRIBE` | speech to text (`parakeet-tdt-0.6b-v3@v1`) |
 | `CAVS_KMP_TEST_SPEAK` | text to speech (`kokoro-82m@v1`, `pocket-tts-english@v1` or `phonon-31m-en@v1`); read back with the transcriber when both are set |
 
-Gemma 4 keeps its vision and audio towers when cavs-mesh (at the pinned commit or later)
-imports it from its Hugging Face directory:
-`cavs-mesh import <gemma-4-E2B-it dir> --type Q4_K_M --tensor-type per_layer_token_embd=Q2_K --tensor-type token_embd=Q4_K --into <repo> --name gemma-4-e2b-it`,
-then `cavsdb model sign <repo> gemma-4-e2b-it --key <key>`.
+Gemma 4 must be imported into the repository with its vision and audio parts for the media
+tests, and signed when `CAVS_KMP_TEST_REQUIRES` asks for a signature.
 
 The speech, segmentation and media embedding scenarios (`SpeechScenarios.kt`, the
 `speechAndSegmentation` test on every platform) need the repository and any of the last four
 (or `CAVS_KMP_TEST_EMBED`, for a text embedder such as `embeddinggemma-300m@v1`, which must
 refuse an image); they need no chat model. Their inputs are made for the tests (`TestMedia.kt`: a PNG of a disc
-and a rectangle, a WAV of macOS `say`). The models go into the repository with `cavs-mesh
-import` (`cavs-mesh import interactive_segmentation.task --into <repo> --name magic-touch`;
-`cavs-mesh import <hf dir> --type Q8_0 --into <repo> --name embeddinggemma-2` or
-`--name parakeet-tdt-0.6b-v3`).
+and a rectangle, a WAV of macOS `say`). The models must already be in the repository the tests
+read; importing models into a repository is not part of this SDK.
 
 Desktop and simulator (the simulator shares the Mac's network, and the Gradle task passes these
 variables to it):
