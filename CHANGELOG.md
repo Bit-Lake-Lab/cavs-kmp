@@ -8,6 +8,14 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ### Added
 
+- `com.bitlakelab.cavs:compose`, Compose Multiplatform helpers (Android, iOS, desktop):
+  `rememberCavsMesh` and `LocalCavsMesh`; `ModelStateHolder` / `rememberModelState` (download,
+  load, ready and failure as Compose state); `ChatState` / `rememberChatState` (a conversation
+  whose answer streams into snapshot state, throttled to about 30 updates a second, with stop,
+  errors and one runtime session per conversation); `ChatMessageList`, `rememberFollowBottom`,
+  `Modifier.followBottom` and `LazyListState.scrollToEnd` (a chat list that keeps the newest text
+  in view without jumping, and lets the user scroll back).
+
 - `LICENSE` (Apache-2.0) and `NOTICE` for the SDK's source; `LICENSE-BINARIES.md` (draft) for the
   prebuilt runtime binaries.
 - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue and pull request templates, and

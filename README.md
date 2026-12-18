@@ -6,6 +6,9 @@ Kotlin Multiplatform SDK for BitLake Lab's on-device AI stack — Android, iOS a
   verified, and run on the device by the mesh's own engine (CPU; GPU through Metal or Vulkan).
 - `com.bitlakelab.cavs:models` — the model catalog an app offers, and whether each model fits
   the device.
+- `com.bitlakelab.cavs:compose` — Compose Multiplatform helpers: the mesh remembered in
+  composition, a model's download and load as state, a chat that streams into snapshot state,
+  and a chat list that follows the newest text.
 
 The contract between the runtime, this SDK and the apps is [docs/API.md](docs/API.md).
 

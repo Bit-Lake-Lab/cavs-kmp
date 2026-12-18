@@ -9,8 +9,8 @@ below 1.0.
 | a new feature, a new module, a new runtime build with new abilities | patch (0.1.7 → 0.1.8) | minor |
 | a fix, a runtime build that only fixes | patch | patch |
 
-"Public API" is every public declaration in the `com.bitlakelab.cavs.mesh` and
-`com.bitlakelab.cavs.models` packages. Anything in an
+"Public API" is every public declaration in the `com.bitlakelab.cavs.mesh`,
+`com.bitlakelab.cavs.models` and `com.bitlakelab.cavs.compose` packages. Anything in an
 `internal` package or marked `internal` can change in any version.
 
 Inside a minor version (all of 0.1.x):
