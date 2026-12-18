@@ -15,6 +15,9 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
   errors and one runtime session per conversation); `ChatMessageList`, `rememberFollowBottom`,
   `Modifier.followBottom` and `LazyListState.scrollToEnd` (a chat list that keeps the newest text
   in view without jumping, and lets the user scroll back).
+- `samples/compose-chat`: a Compose Multiplatform app (Android, iOS, desktop) that connects to a
+  model source, downloads and loads a model with progress, and streams a chat, with a desktop UI
+  test and an end-to-end test against a real source.
 
 - `LICENSE` (Apache-2.0) and `NOTICE` for the SDK's source; `LICENSE-BINARIES.md` (draft) for the
   prebuilt runtime binaries.

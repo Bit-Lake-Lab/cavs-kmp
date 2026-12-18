@@ -54,7 +54,7 @@ data class CatalogEntry(
     val id: String,
     val displayName: String = id,
     val description: String = "",
-    /** The CAVS DB reference the mesh ensures (`gemma-4-e4b-it@latest`, `name@v3`, …). */
+    /** The CAVS DB reference the mesh ensures: `gemma-4-e4b-it` (the newest version) or `name@v3`. */
     val model: String,
     /** The download size, 0 when unknown. */
     val bytes: Long = 0,

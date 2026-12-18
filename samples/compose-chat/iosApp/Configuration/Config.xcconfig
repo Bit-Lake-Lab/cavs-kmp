@@ -1,0 +1,9 @@
+// Set TEAM_ID to build for a device. Simulator builds need no signing:
+//   xcodebuild -project iosApp.xcodeproj -scheme iosApp -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+TEAM_ID=
+
+PRODUCT_NAME=CavsChat
+PRODUCT_BUNDLE_IDENTIFIER=com.bitlakelab.cavs.sample.chat
+
+CURRENT_PROJECT_VERSION=1
+MARKETING_VERSION=1.0

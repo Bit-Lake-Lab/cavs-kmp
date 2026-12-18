@@ -61,6 +61,7 @@ class ModelStateHolderTest {
         assertEquals(ModelState.Loading("verify", 1, 2), states[3])
         assertNull((states[4] as ModelState.Loading).fraction, "an unknown total has no fraction")
         val done = assertIs<ModelState.Ready>(holder.state)
+        assertEquals("tiny", done.reference, "chat calls use what was loaded")
         assertEquals("tiny@v1", done.model)
         assertEquals("cpu", done.ready.device)
     }
