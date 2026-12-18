@@ -11,8 +11,16 @@ The contract between the runtime, this SDK and the apps is [docs/API.md](docs/AP
 
 ## Using it in an app
 
-The packages are in this repository's GitHub Packages (private: a token with `read:packages`
-that can see the repository is needed).
+Coordinates: `com.bitlakelab.cavs:mesh:0.1.0` and `com.bitlakelab.cavs:models:0.1.0` (Gradle
+module metadata picks the Android, JVM or iOS variant; the per-target artifacts are
+`mesh-android`, `mesh-jvm`, `mesh-iosarm64`, `mesh-iossimulatorarm64`, and the same for
+`models`).
+
+### From GitHub Packages
+
+The packages are in this repository's GitHub Packages. The repository is private, so reading
+them needs a token that can see it, with `read:packages` (`gh auth token` works when `gh` is
+logged in with that scope; `gh auth refresh -s read:packages` adds it).
 
 ```kotlin
 // settings.gradle.kts
@@ -26,8 +34,8 @@ dependencyResolutionManagement {
                 username = providers.gradleProperty("gpr.user").orElse(providers.environmentVariable("GITHUB_ACTOR")).get()
                 password = providers.gradleProperty("gpr.key").orElse(providers.environmentVariable("GITHUB_TOKEN")).get()
             }
+            content { includeGroup("com.bitlakelab.cavs") }
         }
-        mavenLocal() // after ./gradlew publishToMavenLocal here
     }
 }
 
@@ -42,8 +50,35 @@ kotlin {
 }
 ```
 
-`gpr.user` / `gpr.key` go in `~/.gradle/gradle.properties` (the key: `gh auth token`, or a
-personal access token with `read:packages`).
+`gpr.user` / `gpr.key` go in `~/.gradle/gradle.properties`, or pass them per build:
+`GITHUB_ACTOR=<user> GITHUB_TOKEN=$(gh auth token) ./gradlew build`. Keep the token out of the
+project's files.
+
+### From mavenLocal
+
+To try a change before it is published, publish this repository to `~/.m2` and put
+`mavenLocal()` first in the app's repositories (same dependencies as above):
+
+```sh
+scripts/build-natives.sh            # the runtime's binaries; see below
+./gradlew publishToMavenLocal       # ~/.m2/repository/com/bitlakelab/cavs/{mesh,models}*/0.1.0
+```
+
+```kotlin
+// settings.gradle.kts
+dependencyResolutionManagement {
+    repositories {
+        mavenLocal { content { includeGroup("com.bitlakelab.cavs") } }
+        google()
+        mavenCentral()
+    }
+}
+```
+
+A version published from a checkout without the binaries compiles but cannot run the runtime,
+so build them first.
+
+### Usage
 
 ```kotlin
 val mesh = CavsMesh.open(MeshConfig(dataDir = filesDir, source = "https://models.example/r/gallery"))
@@ -71,16 +106,18 @@ native work. Calls run on `Dispatchers.IO`; one `CavsMesh` serves the whole app.
   loads another build; with no library in the jar, `java.library.path` is searched.
 - **iOS** (`iosArm64`, `iosSimulatorArm64`): the static library is inside the `mesh` klib, so the
   app's framework (`binaries.framework { isStatic = true }` or dynamic) links it with no extra
-  step. The klib asks the linker for the system frameworks the runtime uses: Foundation,
-  CoreFoundation, Security, SystemConfiguration, Metal, QuartzCore, CoreGraphics, plus
-  `libiconv` and `libc++`. An Xcode project that links the Kotlin framework needs nothing more.
+  step. The klib asks the linker for what the runtime uses (what `rustc` reports for the static
+  library): Foundation, CoreFoundation, QuartzCore, Metal, CoreGraphics, `libobjc` and
+  `libiconv`. An Xcode project that links the Kotlin framework needs nothing more. The library
+  is about 160 MB per iOS target before the app's linker strips it.
   Models are large: keep `dataDir` under Application Support (not Caches) and exclude it from
   iCloud backup.
 
 ## The runtime's binaries
 
 They are built from cavs-mesh (`orelvis15/cavs-mesh`) at the commit in
-[natives/MESH_COMMIT](natives/MESH_COMMIT) and are not kept in git:
+[natives/MESH_COMMIT](natives/MESH_COMMIT) (`650b48c`, runtime 0.6.0, for SDK 0.1.0) and are not
+kept in git:
 
 ```sh
 scripts/build-natives.sh                 # clone/update .natives/cavs-mesh at that commit, build, place
@@ -104,31 +141,76 @@ They land in:
 Without them everything compiles; the desktop and device tests that need the runtime are
 skipped, and linking an iOS executable fails.
 
+### Bumping the runtime
+
+1. `scripts/bump-natives.sh <cavs-mesh ref> [new SDK version]`: resolves the ref, writes
+   `natives/MESH_COMMIT`, sets `VERSION_NAME` in `gradle.properties` when a version is given,
+   then builds and places the binaries. `CAVS_MESH_DIR=<checkout> scripts/bump-natives.sh <ref>
+   <version> --no-build` reuses a checkout whose `out/sdk/` was already built at that commit.
+2. Update `mesh/src/nativeInterop/cinterop/cavs_mesh.def` if the C ABI's link needs changed
+   (cavs-mesh writes them to `out/sdk/ios-*/link.txt`), and `docs/API.md` and the mapping in
+   `mesh/src/commonMain` if the C ABI did.
+3. Run every test below against `cavsdb serve`, then open a PR with the new `MESH_COMMIT` (and
+   version); publish from `main` after it merges.
+
 ## Building, testing, publishing
 
 ```sh
-./gradlew :models:check                 # the catalog, on every target
+./gradlew :models:check                 # the catalog: JVM, Android unit, iOS simulator, lint
 ./gradlew :mesh:jvmTest                 # JSON mapping; the runtime scenarios when configured
 ./gradlew :mesh:iosSimulatorArm64Test   # on the simulator named by cavs.ios.simulator
-ANDROID_SERIAL=emulator-5554 ./gradlew :mesh:connectedAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.CAVS_KMP_TEST_SOURCE=http://10.0.2.2:8787/r/gallery \
-  -Pandroid.testInstrumentationRunnerArguments.CAVS_KMP_TEST_MODEL=smollm2-135m-instruct@v1
+ANDROID_SERIAL=emulator-5554 ./gradlew :mesh:connectedAndroidTest   # arguments below
 ./gradlew publishToMavenLocal
-GITHUB_ACTOR=… GITHUB_TOKEN=$(gh auth token) ./gradlew publishAllPublicationsToGitHubPackagesRepository
+GITHUB_ACTOR=<user> GITHUB_TOKEN=$(gh auth token) ./gradlew publishAllPublicationsToGitHubPackagesRepository
 ```
 
-The runtime scenarios (`mesh/src/commonTest/.../MeshScenarios.kt`) run against a CAVS DB
-repository named by the environment (desktop and simulator) or by instrumentation arguments
-(Android), and are skipped without it:
+The iOS tests run on a booted simulator named by `cavs.ios.simulator` in `gradle.properties`
+(`-Pcavs.ios.simulator=<name>` for another).
+
+### Against `cavsdb serve`
+
+The runtime scenarios (`mesh/src/commonTest/.../MeshScenarios.kt`: catalog, ensure and its
+cancellation, chat, streaming and its cancellation, session reuse, tool calls, embeddings, the
+unsupported calls, remove) run against a CAVS DB repository named by the environment (desktop
+and simulator) or by instrumentation arguments (Android), and are skipped without it:
 
 | variable | what |
 |---|---|
-| `CAVS_KMP_TEST_SOURCE` | the repository: `http://127.0.0.1:8787/r/<repo>` (`cavsdb serve`) or a path |
-| `CAVS_KMP_TEST_TOKEN`, `CAVS_KMP_TEST_REQUIRES` | its token; a requirement (`signed-by <hex>`) |
+| `CAVS_KMP_TEST_SOURCE` | the repository: the URL `cavsdb serve` listens on (`http://127.0.0.1:8791`, or `…/r/<repo>` on a multi-repository server), or a local path |
+| `CAVS_KMP_TEST_TOKEN` | a token that can read it |
+| `CAVS_KMP_TEST_REQUIRES` | a requirement on what is pulled: `signed-by <hex key>` |
 | `CAVS_KMP_TEST_MODEL` | a small chat model (`smollm2-135m-instruct@v1`) |
-| `CAVS_KMP_TEST_GEMMA3` | Gemma 3 270M, chatted with as well |
-| `CAVS_KMP_TEST_FUNCTIONGEMMA` | FunctionGemma 270M, for tool calls |
+| `CAVS_KMP_TEST_GEMMA3` | Gemma 3 270M (`gemma-3-270m-it@v1`), chatted with as well |
+| `CAVS_KMP_TEST_FUNCTIONGEMMA` | FunctionGemma 270M (`functiongemma-270m-it@v1`), for tool calls |
 | `CAVS_KMP_TEST_EMBED` | a model to embed with (the chat model when unset) |
 
-The iOS simulator shares the Mac's network (`127.0.0.1` reaches the Mac); the Android emulator
-reaches it at `10.0.2.2`, or at `127.0.0.1` after `adb -s emulator-5554 reverse tcp:8787 tcp:8787`.
+Desktop and simulator (the simulator shares the Mac's network, and the Gradle task passes these
+variables to it):
+
+```sh
+export CAVS_KMP_TEST_SOURCE=http://127.0.0.1:8791
+export CAVS_KMP_TEST_TOKEN="$(cat <token file>)"   # read it where it is used; do not echo it
+export CAVS_KMP_TEST_REQUIRES="signed-by <hex key>"
+export CAVS_KMP_TEST_MODEL=smollm2-135m-instruct@v1
+export CAVS_KMP_TEST_GEMMA3=gemma-3-270m-it@v1
+export CAVS_KMP_TEST_FUNCTIONGEMMA=functiongemma-270m-it@v1
+./gradlew :mesh:jvmTest :mesh:iosSimulatorArm64Test
+```
+
+Android: forward the port, then pass the same names as instrumentation arguments. `am
+instrument` splits arguments at spaces, so write the requirement as `signed-by+<hex key>`
+(the test turns `+` back into a space). The device test runs the core path with
+`CAVS_KMP_TEST_MODEL`.
+
+```sh
+adb -s emulator-5554 reverse tcp:8791 tcp:8791   # or use http://10.0.2.2:8791 on an emulator
+ANDROID_SERIAL=emulator-5554 ./gradlew :mesh:connectedAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.CAVS_KMP_TEST_SOURCE=http://127.0.0.1:8791 \
+  -Pandroid.testInstrumentationRunnerArguments.CAVS_KMP_TEST_TOKEN="$(cat <token file>)" \
+  -Pandroid.testInstrumentationRunnerArguments.CAVS_KMP_TEST_REQUIRES=signed-by+<hex key> \
+  -Pandroid.testInstrumentationRunnerArguments.CAVS_KMP_TEST_MODEL=smollm2-135m-instruct@v1
+```
+
+Results: `mesh/build/test-results/` (desktop, simulator) and
+`mesh/build/outputs/androidTest-results/connected/` (device); the scenarios print what they saw
+(timings, device, reused tokens) to the test output, or to logcat's `System.out` on Android.

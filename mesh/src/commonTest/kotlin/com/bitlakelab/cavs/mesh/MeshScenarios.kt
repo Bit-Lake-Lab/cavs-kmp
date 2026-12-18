@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.toList
  * What the integration tests need, from the environment (desktop, iOS simulator) or from
  * instrumentation arguments (Android): a CAVS DB repository and the models in it.
  *
- * - CAVS_KMP_TEST_SOURCE: the repository (`http://127.0.0.1:8787/r/gallery`, or a path)
+ * - CAVS_KMP_TEST_SOURCE: the repository (`http://127.0.0.1:8791` from `cavsdb serve`, or a path)
  * - CAVS_KMP_TEST_TOKEN, CAVS_KMP_TEST_REQUIRES (one requirement, `signed-by <hex>`)
  * - CAVS_KMP_TEST_MODEL: a small chat model (`smollm2-135m-instruct@v1`)
  * - CAVS_KMP_TEST_GEMMA3: Gemma 3 270M; CAVS_KMP_TEST_FUNCTIONGEMMA: FunctionGemma 270M
