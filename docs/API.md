@@ -59,6 +59,27 @@ char *cavs_mesh_session_reset(CavsMesh *mesh, const char *session, char **err);
 char *cavs_mesh_device_info(CavsMesh *mesh, char **err);
 ```
 
+### Speech, segmentation and image embeddings (track E)
+
+```c
+/* Speech to text. request: {"audio": {"data": "<base64 WAV>"}, "language": "en" (optional),
+ *                           "timestamps": bool}
+ * -> {"text": "...", "segments": [{"start_ms": N, "end_ms": N, "text": "..."}], "mesh": {...}} */
+char *cavs_mesh_transcribe(CavsMesh *mesh, const char *model, const char *request, char **err);
+
+/* Text to speech. request: {"input": "...", "voice": "...", "speed": 1.0}
+ * -> {"audio": {"data": "<base64 WAV>", "sample_rate": N}, "voices": [...], "mesh": {...}} */
+char *cavs_mesh_speak(CavsMesh *mesh, const char *model, const char *request, char **err);
+
+/* Interactive segmentation. request: {"image": {"data": "<base64 PNG/JPEG>"},
+ *                                     "points": [{"x": 0.5, "y": 0.5}]}   (normalized)
+ * -> {"mask": {"width": N, "height": N, "data": "<base64, one byte a pixel, 0..255>"}, "mesh": {...}} */
+char *cavs_mesh_segment(CavsMesh *mesh, const char *model, const char *request, char **err);
+```
+
+`cavs_mesh_embed` also takes image inputs for models that embed images (EmbeddingGemma-2):
+`{"input": [{"type": "text", "text": "..."}, {"type": "image_url", "image_url": {"url": "data:..."}}]}`.
+
 ### Chat requests (`cavs_mesh_chat`, `cavs_mesh_chat_stream`)
 
 OpenAI chat completions, with these parts honoured by the native engine:
@@ -109,6 +130,12 @@ class CavsMesh : AutoCloseable {
     suspend fun chat(model: String, request: ChatRequest): ChatResponse
     fun chatStream(model: String, request: ChatRequest): Flow<ChatEvent>
     suspend fun embed(model: String, inputs: List<String>): List<FloatArray>
+    suspend fun embedParts(model: String, inputs: List<Part>): List<FloatArray>   // text or image
+    suspend fun transcribe(model: String, wav: ByteArray, language: String? = null,
+                           timestamps: Boolean = false): Transcript
+    suspend fun speak(model: String, text: String, voice: String? = null,
+                      speed: Float = 1f): Speech
+    suspend fun segment(model: String, image: Part.Image, points: List<Point>): Mask
     suspend fun resetSession(session: String)
     suspend fun deviceInfo(): DeviceInfo
     override fun close()
@@ -150,6 +177,11 @@ data class ChatResponse(val text: String, val reasoning: String?, val toolCalls:
 data class Timings(val loadMs: Long, val prefillMs: Long, val ttftMs: Long, val decodeMs: Long,
                    val prefillTps: Double, val decodeTps: Double, val reusedTokens: Int)
 class CavsMeshException(val code: String, message: String) : RuntimeException(message)
+data class Transcript(val text: String, val segments: List<Segment>)
+data class Segment(val startMs: Long, val endMs: Long, val text: String)
+class Speech(val wav: ByteArray, val sampleRate: Int, val voices: List<String>)
+data class Point(val x: Float, val y: Float)                       // normalized 0..1
+class Mask(val width: Int, val height: Int, val alpha: ByteArray)   // one byte a pixel
 ```
 
 Blocking native calls run on `Dispatchers.IO`. Cancelling the collector of `ensure` or
