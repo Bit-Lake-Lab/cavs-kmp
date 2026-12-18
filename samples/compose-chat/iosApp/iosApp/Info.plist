@@ -20,13 +20,6 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>UILaunchScreen</key>
 	<dict/>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<!-- For a model source on this Mac or the local network over plain HTTP, during
-		     development. A source on the internet should use HTTPS; drop this then. -->
-		<key>NSAllowsLocalNetworking</key>
-		<true/>
-	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>The sample downloads models from a model source on your network.</string>
 </dict>
