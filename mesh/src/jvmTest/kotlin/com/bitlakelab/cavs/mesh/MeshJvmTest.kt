@@ -26,7 +26,7 @@ class MeshJvmTest {
     @Test
     fun scenarios() = runBlocking {
         assumeTrue("needs CAVS_KMP_TEST_SOURCE and CAVS_KMP_TEST_MODEL", setup.ready)
-        MeshScenarios.all(setup)
+        MeshScenarios.all(setup, ::dirSize)
     }
 
     @Test
@@ -34,9 +34,12 @@ class MeshJvmTest {
         val model = setup.gemma4
         assumeTrue("needs CAVS_KMP_TEST_SOURCE and CAVS_KMP_TEST_GEMMA4", setup.ready && model != null)
         CavsMesh.open(setup.config()).use { mesh ->
-            MeshScenarios.media(mesh, model!!, read(setup.image, "red-circle.png"), read(setup.audio, "remind-milk.wav"))
+            MeshScenarios.media(mesh, model!!, read(setup.image, "red-circle.png"), read(setup.audio, "remind-milk.wav"), ::dirSize)
         }
     }
+
+    /** What the mesh's data directory holds. */
+    private fun dirSize(): Long = File(setup.dataDir).walk().filter { it.isFile }.sumOf { it.length() }
 
     /** [path], or the test's own file of that [name]. */
     private fun read(path: String?, name: String): ByteArray =

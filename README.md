@@ -11,7 +11,7 @@ The contract between the runtime, this SDK and the apps is [docs/API.md](docs/AP
 
 ## Using it in an app
 
-Coordinates: `com.bitlakelab.cavs:mesh:0.1.2` and `com.bitlakelab.cavs:models:0.1.2` (Gradle
+Coordinates: `com.bitlakelab.cavs:mesh:0.1.3` and `com.bitlakelab.cavs:models:0.1.3` (Gradle
 module metadata picks the Android, JVM or iOS variant; the per-target artifacts are
 `mesh-android`, `mesh-jvm`, `mesh-iosarm64`, `mesh-iossimulatorarm64`, and the same for
 `models`).
@@ -43,8 +43,8 @@ dependencyResolutionManagement {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("com.bitlakelab.cavs:mesh:0.1.2")
-            implementation("com.bitlakelab.cavs:models:0.1.2")
+            implementation("com.bitlakelab.cavs:mesh:0.1.3")
+            implementation("com.bitlakelab.cavs:models:0.1.3")
         }
     }
 }
@@ -61,7 +61,7 @@ To try a change before it is published, publish this repository to `~/.m2` and p
 
 ```sh
 scripts/build-natives.sh            # the runtime's binaries; see below
-./gradlew publishToMavenLocal       # ~/.m2/repository/com/bitlakelab/cavs/{mesh,models}*/0.1.2
+./gradlew publishToMavenLocal       # ~/.m2/repository/com/bitlakelab/cavs/{mesh,models}*/0.1.3
 ```
 
 ```kotlin
@@ -125,12 +125,18 @@ native work. Calls run on `Dispatchers.IO`; one `CavsMesh` serves the whole app.
   Models are large: keep `dataDir` under Application Support (not Caches) and exclude it from
   iCloud backup.
 
+A pulled model takes about its own size in `dataDir` (Gemma 4 E2B: 2.7 GB): the engine's tensor
+files are the only copy, checked against the repository's hashes as they are written; an
+interrupted pull resumes where it stopped. `installed()` reports each model's `bytesOnDisk`.
+
 ## The runtime's binaries
 
 They are built from cavs-mesh (`orelvis15/cavs-mesh`) at the commit in
-[natives/MESH_COMMIT](natives/MESH_COMMIT) and are not kept in git. For SDK 0.1.2 that is
-`858e517`: main after the 0.6.0 release, so the runtime still reports 0.6.0, with images and
-sound in chat (0.1.1 pinned `b193f57` for them), speech, segmentation and media embeddings.
+[natives/MESH_COMMIT](natives/MESH_COMMIT) and are not kept in git. For SDK 0.1.3 that is
+`ede93fa`: main after the 0.6.0 release, so the runtime still reports 0.6.0, with images and
+sound in chat (0.1.1 pinned `b193f57` for them), speech, segmentation and media embeddings
+(0.1.2, `858e517`), Gemma 4's vision tower on the GPU, and a pulled model kept once on the
+device.
 
 ```sh
 scripts/build-natives.sh                 # clone/update .natives/cavs-mesh at that commit, build, place

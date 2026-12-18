@@ -107,6 +107,24 @@ object MeshScenarios {
         assertTrue(mesh.installed().any { it.model.startsWith(model.substringBefore('@')) })
     }
 
+    /**
+     * A pulled model is on the device once: what [CavsMesh.installed] reports for it, and
+     * what the data directory holds where the platform can say ([dirSize]), is about the
+     * model's size in the catalog — not twice it, as when the engine's tensor files were a
+     * second copy of the repository's chunks. Call it with only [model] pulled.
+     */
+    suspend fun footprint(mesh: CavsMesh, model: String, dirSize: (() -> Long)? = null) {
+        val name = model.substringBefore('@')
+        val size = mesh.catalog().first { it.name == name }.bytes
+        val held = mesh.installed().first { it.model.startsWith("$name@") }
+        val dir = dirSize?.invoke()
+        println("footprint: $name ${held.bytesOnDisk} bytes on disk, data dir ${dir ?: "?"}, model $size")
+        assertTrue(held.bytesOnDisk > 0 && held.bytesOnDisk <= size + size / 10, "installed: ${held.bytesOnDisk} for $size")
+        if (dir != null) {
+            assertTrue(dir <= size + size / 5 + (32L shl 20), "data dir: $dir for $size")
+        }
+    }
+
     /** What the source offers names the model. */
     suspend fun catalog(mesh: CavsMesh, model: String) {
         val list = mesh.catalog()
@@ -197,9 +215,10 @@ object MeshScenarios {
      * white (PNG), [audio] someone saying "Please remind me to buy milk tomorrow morning"
      * (WAV). A follow-up turn in the session reuses what the image cost.
      */
-    suspend fun media(mesh: CavsMesh, model: String, image: ByteArray, audio: ByteArray) {
+    suspend fun media(mesh: CavsMesh, model: String, image: ByteArray, audio: ByteArray, dirSize: (() -> Long)? = null) {
         val ready = mesh.ensure(model).filterIsInstance<EnsureEvent.Ready>().first()
         println("media: ready $ready")
+        footprint(mesh, model, dirSize)
         val look = ChatMessage(
             Role.User,
             listOf(
@@ -262,12 +281,13 @@ object MeshScenarios {
     }
 
     /** Every scenario the setup has models for. */
-    suspend fun all(setup: TestSetup) {
+    suspend fun all(setup: TestSetup, dirSize: (() -> Long)? = null) {
         val model = setup.model!!
         CavsMesh.open(setup.config()).use { mesh ->
             catalog(mesh, model)
             ensureCancel(mesh, model)
             core(mesh, model)
+            footprint(mesh, model, dirSize)
             streamCancel(mesh, model)
             session(mesh, model)
             embed(mesh, setup.embed ?: model)

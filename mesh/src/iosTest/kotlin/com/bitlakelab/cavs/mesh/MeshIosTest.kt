@@ -49,6 +49,7 @@ class MeshIosTest {
         CavsMesh.open(setup.config()).use { mesh ->
             MeshScenarios.catalog(mesh, model)
             MeshScenarios.core(mesh, model)
+            MeshScenarios.footprint(mesh, model)
             MeshScenarios.streamCancel(mesh, model)
             MeshScenarios.session(mesh, model)
             MeshScenarios.failures(mesh)
