@@ -304,7 +304,11 @@ object MeshScenarios {
             footprint(mesh, model, dirSize)
             streamCancel(mesh, model)
             session(mesh, model)
-            embed(mesh, setup.embed ?: model)
+            // A separate embedder (CAVS_KMP_TEST_EMBED) is pulled first: embed() needs a
+            // model that is ready on the device, like chat().
+            val embedder = setup.embed?.takeIf { it.isNotBlank() && it != model }
+            embedder?.let { mesh.ensure(it).collect() }
+            embed(mesh, embedder ?: model)
             failures(mesh)
             setup.gemma3?.takeIf { it.isNotBlank() }?.let { core(mesh, it) }
             setup.functionGemma?.takeIf { it.isNotBlank() }?.let {

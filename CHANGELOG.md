@@ -6,6 +6,10 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+### Fixed
+
+- Tests: the scenarios pull a separate text embedder (`CAVS_KMP_TEST_EMBED`) before embedding with it.
+
 ## [0.1.8] - 2026-12-18
 
 Runtime `838b588` (unchanged from 0.1.7).
