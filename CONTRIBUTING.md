@@ -56,7 +56,8 @@ targets your change touches (`./gradlew :mesh:compileKotlinIosSimulatorArm64` on
 ## Change the code
 
 - Kotlin official code style (`kotlin.code.style=official`).
-- Every public declaration has KDoc: it is the API reference.
+- Every public declaration has KDoc: it is the API reference (`./gradlew dokkaGenerate` writes
+  it to `build/dokka/html` and warns about anything undocumented).
 - The SDK is a thin layer over the runtime's C interface: requests and answers cross it as JSON
   (`mesh/src/commonMain/.../internal/Codec.kt`). A change to what crosses it starts with
   [docs/API.md](docs/API.md).

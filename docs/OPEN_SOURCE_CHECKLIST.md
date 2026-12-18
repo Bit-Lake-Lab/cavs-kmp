@@ -69,8 +69,9 @@ No tokens, keys, passwords, private IP addresses or local absolute paths were fo
 
 - [ ] Claim the `com.bitlakelab` namespace on the Central Portal (DNS TXT record on
   `bitlakelab.com`).
-- [ ] A signing key for BitLake Lab (kept out of the repository; `docs/PUBLISHING.md` says how
-  the build uses it) and its public key on a key server.
+- [ ] A signing key for BitLake Lab (kept out of the repository; [PUBLISHING.md](PUBLISHING.md)
+  says how the build uses it) and its public key on a key server. The POMs, sources and javadoc
+  jars and `./gradlew centralBundle` are ready.
 - [ ] Decide whether the runtime binaries may be published to Maven Central inside the AAR, jar
   and klibs (that is public distribution: item 2 first).
 - [ ] Move the POM's `url` and `scm` to the public repository's address.

@@ -4,6 +4,7 @@ import kotlin.math.roundToLong
 
 /** Whether a model fits a device, and why not when it does not. */
 data class Fit(
+    /** Whether the model fits. */
     val fits: Boolean,
     /** The RAM the entry asks for, in bytes (0 when it says nothing). */
     val requiredBytes: Long,
@@ -13,6 +14,11 @@ data class Fit(
     val reason: String?,
 )
 
+/**
+ * Whether a catalog entry fits a device's memory: its `minRamGb` when the catalog gives one,
+ * else about 1.3 times its download size, with a 10 % allowance for the RAM a device reports
+ * below what it is sold with.
+ */
 object DeviceFit {
     private const val GB = 1_000_000_000.0
 

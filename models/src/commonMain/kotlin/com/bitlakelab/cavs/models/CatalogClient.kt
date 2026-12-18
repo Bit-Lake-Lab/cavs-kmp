@@ -8,7 +8,8 @@ import io.ktor.http.isSuccess
 
 /**
  * Fetches a catalog from a URL. The [http] client defaults to the platform's engine
- * (OkHttp on Android, Java's HTTP client on the desktop, Darwin on iOS).
+ * (OkHttp on Android, Java's HTTP client on the desktop, Darwin on iOS); [token], when set, is
+ * sent as a bearer token.
  */
 class CatalogClient(
     private val http: HttpClient = HttpClient(),
@@ -45,7 +46,9 @@ class CatalogClient(
             current
         }
 
+    /** Close the HTTP client. */
     override fun close() = http.close()
 }
 
+/** A catalog that could not be fetched or read. */
 class CatalogException(message: String) : RuntimeException(message)

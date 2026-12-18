@@ -199,6 +199,10 @@ data class Timings(val loadMs: Long, val prefillMs: Long, val ttftMs: Long, val 
                    val prefillTps: Double, val decodeTps: Double, val reusedTokens: Int,
                    val imageMs: Long = 0, val audioMs: Long = 0)
 class CavsMeshException(val code: String, message: String) : RuntimeException(message)
+object MeshErrorCode {   // the codes above, as constants
+    INVALID, NOT_FOUND, UNAUTHORIZED, FORBIDDEN, UNAVAILABLE, ENGINE, CAVS, INTEGRITY,
+    INTERNAL, CANCELLED, UNSUPPORTED                                 // "MESH-E-INVALID", …
+}
 data class Transcript(val text: String, val segments: List<Segment>,
                       val words: List<Segment> = emptyList())   // words with timestamps
 data class Segment(val startMs: Long, val endMs: Long, val text: String)
