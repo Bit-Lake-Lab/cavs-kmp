@@ -63,9 +63,14 @@ class MeshJvmTest {
 
     @Test
     fun speechAndSegmentation() = runBlocking {
-        val speech = SpeechSetup.from(Files.createTempDirectory("cavs-kmp-speech").toString(), System::getenv)
-        assumeTrue("needs CAVS_KMP_TEST_SOURCE and a CAVS_KMP_TEST_SEGMENT, _EMBED_MEDIA, _TRANSCRIBE or _SPEAK model", speech.ready)
-        SpeechScenarios.all(speech)
+        val dir = Files.createTempDirectory("cavs-kmp-speech").toFile()
+        try {
+            val speech = SpeechSetup.from(dir.path, System::getenv)
+            assumeTrue("needs CAVS_KMP_TEST_SOURCE and a CAVS_KMP_TEST_SEGMENT, _EMBED_MEDIA, _TRANSCRIBE or _SPEAK model", speech.ready)
+            SpeechScenarios.all(speech)
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 
     private fun libraryPresent(): Boolean {
