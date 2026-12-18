@@ -11,7 +11,7 @@ The contract between the runtime, this SDK and the apps is [docs/API.md](docs/AP
 
 ## Using it in an app
 
-Coordinates: `com.bitlakelab.cavs:mesh:0.1.6` and `com.bitlakelab.cavs:models:0.1.6` (Gradle
+Coordinates: `com.bitlakelab.cavs:mesh:0.1.7` and `com.bitlakelab.cavs:models:0.1.7` (Gradle
 module metadata picks the Android, JVM or iOS variant; the per-target artifacts are
 `mesh-android`, `mesh-jvm`, `mesh-iosarm64`, `mesh-iossimulatorarm64`, and the same for
 `models`).
@@ -43,8 +43,8 @@ dependencyResolutionManagement {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("com.bitlakelab.cavs:mesh:0.1.6")
-            implementation("com.bitlakelab.cavs:models:0.1.6")
+            implementation("com.bitlakelab.cavs:mesh:0.1.7")
+            implementation("com.bitlakelab.cavs:models:0.1.7")
         }
     }
 }
@@ -61,7 +61,7 @@ To try a change before it is published, publish this repository to `~/.m2` and p
 
 ```sh
 scripts/build-natives.sh            # the runtime's binaries; see below
-./gradlew publishToMavenLocal       # ~/.m2/repository/com/bitlakelab/cavs/{mesh,models}*/0.1.6
+./gradlew publishToMavenLocal       # ~/.m2/repository/com/bitlakelab/cavs/{mesh,models}*/0.1.7
 ```
 
 ```kotlin
@@ -135,15 +135,19 @@ first image or sound.
 ## The runtime's binaries
 
 They are built from cavs-mesh (`orelvis15/cavs-mesh`) at the commit in
-[natives/MESH_COMMIT](natives/MESH_COMMIT) and are not kept in git. For SDK 0.1.6 that is
-`2ffd0bd`: main after the 0.6.0 release, so the runtime still reports 0.6.0, with images and
+[natives/MESH_COMMIT](natives/MESH_COMMIT) and are not kept in git. For SDK 0.1.7 that is
+`838b588`: main after the 0.6.0 release, so the runtime still reports 0.6.0, with images and
 sound in chat (0.1.1 pinned `b193f57` for them), speech, segmentation and media embeddings
 (0.1.2, `858e517`), Gemma 4's vision tower on the GPU and a pulled model kept once on the
 device (0.1.3, `ede93fa`), Gemma 3n E2B and E4B (text; 0.1.4, `e42fb4c`), and two more voices
 for `speak`: Kyutai's Pocket TTS (seven languages) and Gradium's Phonon 31M (0.1.5,
 `119545f`); then the GPU reading its weights from the model's files on Metal instead of copying
 them, the towers made ready with the first image or sound, Gemma 4 E4B's output matrix split
-past the GPU's largest buffer (it runs on the iOS simulator's GPU), and a faster warm load.
+past the GPU's largest buffer (it runs on the iOS simulator's GPU), and a faster warm load
+(0.1.6, `2ffd0bd`); then Android GPUs: a GPU that fails under a model fails the call with
+`MESH-E-ENGINE` ("the GPU failed: …") and unloads the model instead of aborting the app, no
+panic crosses the C or JNI boundary (`MESH-E-INTERNAL`; on Android the panic and the runtime's
+log go to logcat, tag `cavs-mesh`), and a Pixel 10 Pro's PowerVR GPU runs Gemma 4.
 
 ```sh
 scripts/build-natives.sh                 # clone/update .natives/cavs-mesh at that commit, build, place
