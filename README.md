@@ -137,7 +137,7 @@ assets:
 ```sh
 scripts/fetch-natives.sh                   # every platform, for VERSION_NAME in gradle.properties
 scripts/fetch-natives.sh --platform jvm    # only the desktop libraries (also: android, ios)
-scripts/fetch-natives.sh --version 0.1.7   # another release's
+scripts/fetch-natives.sh --version 0.1.7   # another release's (from 0.1.7 on)
 ```
 
 It checks each archive against the release's `SHA256SUMS`, each file against the archive's own
