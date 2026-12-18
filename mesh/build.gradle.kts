@@ -50,8 +50,14 @@ kotlin {
             // The static library goes inside the klib when it has been built; without it
             // the bindings still compile (and only linking an executable fails).
             val dir = iosNatives.getValue(target.name).asFile
-            if (dir.resolve("libmesh_ffi.a").isFile) {
+            val lib = dir.resolve("libmesh_ffi.a")
+            if (lib.isFile) {
                 extraOpts("-libraryPath", dir.absolutePath, "-staticLibrary", "libmesh_ffi.a")
+                // Rebuilt runtime, rebuilt klib: the library is an input of the cinterop
+                // task, which otherwise only sees the .def and the header.
+                tasks.named(interopProcessingTaskName) {
+                    inputs.file(lib).withPropertyName("staticLibrary").withPathSensitivity(PathSensitivity.NONE)
+                }
             }
         }
     }

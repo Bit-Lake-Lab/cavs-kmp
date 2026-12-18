@@ -40,6 +40,7 @@ class MeshDeviceTest {
             MeshScenarios.catalog(mesh, model)
             MeshScenarios.ensureCancel(mesh, model)
             MeshScenarios.core(mesh, model)
+            MeshScenarios.footprint(mesh, model) { dirSize(dir) }
             MeshScenarios.streamCancel(mesh, model)
             MeshScenarios.session(mesh, model)
             MeshScenarios.failures(mesh)
@@ -60,7 +61,7 @@ class MeshDeviceTest {
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
         fun read(name: String) = assets.open("media/$name").use { it.readBytes() }
         CavsMesh.open(setup.config()).use { mesh ->
-            MeshScenarios.media(mesh, model!!, read("red-circle.png"), read("remind-milk.wav"))
+            MeshScenarios.media(mesh, model!!, read("red-circle.png"), read("remind-milk.wav")) { dirSize(dir) }
         }
         dir.deleteRecursively()
     }
@@ -75,4 +76,6 @@ class MeshDeviceTest {
         SpeechScenarios.all(speech)
         dir.deleteRecursively()
     }
+
+    private fun dirSize(dir: File): Long = dir.walk().filter { it.isFile }.sumOf { it.length() }
 }
