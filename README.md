@@ -11,7 +11,7 @@ The contract between the runtime, this SDK and the apps is [docs/API.md](docs/AP
 
 ## Using it in an app
 
-Coordinates: `com.bitlakelab.cavs:mesh:0.1.5` and `com.bitlakelab.cavs:models:0.1.5` (Gradle
+Coordinates: `com.bitlakelab.cavs:mesh:0.1.6` and `com.bitlakelab.cavs:models:0.1.6` (Gradle
 module metadata picks the Android, JVM or iOS variant; the per-target artifacts are
 `mesh-android`, `mesh-jvm`, `mesh-iosarm64`, `mesh-iossimulatorarm64`, and the same for
 `models`).
@@ -43,8 +43,8 @@ dependencyResolutionManagement {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("com.bitlakelab.cavs:mesh:0.1.5")
-            implementation("com.bitlakelab.cavs:models:0.1.5")
+            implementation("com.bitlakelab.cavs:mesh:0.1.6")
+            implementation("com.bitlakelab.cavs:models:0.1.6")
         }
     }
 }
@@ -61,7 +61,7 @@ To try a change before it is published, publish this repository to `~/.m2` and p
 
 ```sh
 scripts/build-natives.sh            # the runtime's binaries; see below
-./gradlew publishToMavenLocal       # ~/.m2/repository/com/bitlakelab/cavs/{mesh,models}*/0.1.5
+./gradlew publishToMavenLocal       # ~/.m2/repository/com/bitlakelab/cavs/{mesh,models}*/0.1.6
 ```
 
 ```kotlin
@@ -128,16 +128,22 @@ native work. Calls run on `Dispatchers.IO`; one `CavsMesh` serves the whole app.
 A pulled model takes about its own size in `dataDir` (Gemma 4 E2B: 2.7 GB): the engine's tensor
 files are the only copy, checked against the repository's hashes as they are written; an
 interrupted pull resumes where it stopped. `installed()` reports each model's `bytesOnDisk`.
+On Metal the GPU reads the weights from those files rather than from a copy, so a loaded model
+adds little to the app's memory footprint; the vision and audio towers are made ready with the
+first image or sound.
 
 ## The runtime's binaries
 
 They are built from cavs-mesh (`orelvis15/cavs-mesh`) at the commit in
-[natives/MESH_COMMIT](natives/MESH_COMMIT) and are not kept in git. For SDK 0.1.5 that is
-`119545f`: main after the 0.6.0 release, so the runtime still reports 0.6.0, with images and
+[natives/MESH_COMMIT](natives/MESH_COMMIT) and are not kept in git. For SDK 0.1.6 that is
+`2ffd0bd`: main after the 0.6.0 release, so the runtime still reports 0.6.0, with images and
 sound in chat (0.1.1 pinned `b193f57` for them), speech, segmentation and media embeddings
 (0.1.2, `858e517`), Gemma 4's vision tower on the GPU and a pulled model kept once on the
 device (0.1.3, `ede93fa`), Gemma 3n E2B and E4B (text; 0.1.4, `e42fb4c`), and two more voices
-for `speak`: Kyutai's Pocket TTS (seven languages) and Gradium's Phonon 31M.
+for `speak`: Kyutai's Pocket TTS (seven languages) and Gradium's Phonon 31M (0.1.5,
+`119545f`); then the GPU reading its weights from the model's files on Metal instead of copying
+them, the towers made ready with the first image or sound, Gemma 4 E4B's output matrix split
+past the GPU's largest buffer (it runs on the iOS simulator's GPU), and a faster warm load.
 
 ```sh
 scripts/build-natives.sh                 # clone/update .natives/cavs-mesh at that commit, build, place
@@ -203,7 +209,7 @@ and simulator) or by instrumentation arguments (Android), and are skipped withou
 | `CAVS_KMP_TEST_GEMMA3` | Gemma 3 270M (`gemma-3-270m-it@v1`), chatted with as well |
 | `CAVS_KMP_TEST_FUNCTIONGEMMA` | FunctionGemma 270M (`functiongemma-270m-it@v1`), for tool calls |
 | `CAVS_KMP_TEST_EMBED` | a model to embed with (the chat model when unset) |
-| `CAVS_KMP_TEST_GEMMA4` | Gemma 4 E2B imported with its towers (`gemma-4-e2b-it@v1`), for the `media` tests: a red circle (PNG) and a spoken request (WAV) |
+| `CAVS_KMP_TEST_GEMMA4` | Gemma 4 E2B imported with its towers (`gemma-4-e2b-it@v1`), for the `media` tests: a red circle (PNG) and a spoken request (WAV); they print the process's memory as the model loads and reads them (physical footprint on macOS and iOS, PSS on Android) |
 | `CAVS_KMP_TEST_IMAGE`, `CAVS_KMP_TEST_AUDIO` | other files for them (default: `mesh/src/commonTest/resources/media`, which the Android test APK carries as assets) |
 | `CAVS_KMP_TEST_SEGMENT` | an interactive segmenter (`magic-touch@v1`), for `segment` with taps and strokes |
 | `CAVS_KMP_TEST_EMBED_MEDIA` | a model that embeds images and sounds (`embeddinggemma-2@v1`), for `embedParts` |
