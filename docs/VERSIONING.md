@@ -39,4 +39,4 @@ optional fields do not change the schema; unknown fields are ignored.
 
 Each release has a git tag `v<version>`, a GitHub Release with the runtime's binaries
 (`scripts/fetch-natives.sh`) and the [CHANGELOG](../CHANGELOG.md) entry, and its artifacts in
-GitHub Packages (and in Maven Central once that is set up; planned).
+GitHub Packages (and in Maven Central once that is set up; planned: [PUBLISHING.md](PUBLISHING.md)).

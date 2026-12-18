@@ -4,8 +4,11 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidLibrary)
     alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.dokka)
     `maven-publish`
 }
+
+description = "Model catalogs for CAVS KMP apps: the models an app offers, refreshed from a URL, and whether each fits the device."
 
 kotlin {
     androidTarget {

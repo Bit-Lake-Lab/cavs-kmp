@@ -1,9 +1,18 @@
 package com.bitlakelab.cavs.mesh
 
 /**
- * Where the mesh keeps its models ([dataDir]: the app's CAVS DB cache and pins) and the
- * CAVS DB repository they come from ([source]: `https://host/r/<repo>` or a path).
- * [requires] are checked on every model before it runs (`signed-by <hex public key>`).
+ * How [CavsMesh.open] sets up the runtime.
+ *
+ * @property dataDir A directory the app owns, where the mesh keeps the models it pulls, their
+ *   verification records and its offline pins. Reuse the same directory across launches: it is
+ *   the model cache. Keep it out of caches the system may clear (Android: `filesDir`; iOS:
+ *   Application Support, excluded from iCloud backup).
+ * @property source The model source: the URL of a CAVS DB repository
+ *   (`https://host/r/<repo>`, or the base URL of a single-repository server such as
+ *   `http://127.0.0.1:8787`), or the path of a local repository.
+ * @property token A bearer token for the source, when it asks for one.
+ * @property requires Requirements every model must meet before it runs, checked on the device:
+ *   `signed-by <hex public key>` accepts only models signed with that key.
  */
 data class MeshConfig(
     val dataDir: String,
@@ -12,11 +21,31 @@ data class MeshConfig(
     val requires: List<String> = emptyList(),
 )
 
-enum class Device { Cpu, Gpu, Auto }
+/** Where a model computes ([EnsureOptions.device]). */
+enum class Device {
+    /** The CPU. */
+    Cpu,
+
+    /** The GPU (Metal on Apple platforms, Vulkan or OpenGL ES on Android); the call fails where there is none. */
+    Gpu,
+
+    /**
+     * The GPU when the device has one that is expected to be faster than its CPU (Apple GPUs,
+     * discrete GPUs), else the CPU: on Android phones that is the CPU today, so ask for [Gpu]
+     * to use their GPU. [EnsureEvent.Ready.device] says which was chosen.
+     */
+    Auto,
+}
 
 /**
- * How a model is made ready: the engine (`native`, the mesh's own), the device it computes
- * on, its threads and context (positions), and engine arguments passed as they are.
+ * How [CavsMesh.ensure] makes a model ready.
+ *
+ * @property engine The engine that runs the model: `native`, the runtime's own.
+ * @property device Where it computes; [Device.Auto] by default.
+ * @property threads CPU threads; `null` for the engine's default (the device's fast cores).
+ * @property context The context length in positions (prompt plus answer); `null` for the model's own.
+ * @property engineArgs Engine settings passed through as they are, e.g. `precision` (`fast`, the
+ *   default, or `exact`) or `named_sessions` (how many chat sessions are kept, 4 by default).
  */
 data class EnsureOptions(
     val engine: String = "native",
@@ -26,14 +55,29 @@ data class EnsureOptions(
     val engineArgs: Map<String, String> = emptyMap(),
 )
 
+/** What [CavsMesh.ensure] reports while it makes a model ready: [Progress] events, then one [Ready]. */
 sealed interface EnsureEvent {
     /**
-     * [phase] is `resolve`, `fetch`, `verify`, `materialize` or `load`; [done] and [total] are
-     * bytes while fetching and steps otherwise ([total] 0: unknown).
+     * A step of making the model ready.
+     *
+     * @property phase `resolve` (finding the version), `fetch` (downloading), `verify`
+     *   (checking hashes and signatures), `materialize` (preparing the files the engine reads) or
+     *   `load` (into memory).
+     * @property done Bytes while fetching and materializing, steps otherwise.
+     * @property total The same unit as [done]; 0 when unknown.
      */
     data class Progress(val phase: String, val done: Long, val total: Long) : EnsureEvent
 
-    /** The model is ready: [model] is `name@vN`, [manifestId] exactly which weights. */
+    /**
+     * The model is ready to use.
+     *
+     * @property model The exact version made ready, `name@vN`.
+     * @property manifestId Exactly which weights: the identifier of the version's manifest.
+     * @property bytesFetched What this call downloaded (0 when everything was already here).
+     * @property offline True when the source could not be reached and the last version verified
+     *   on this device was used instead.
+     * @property engine The engine that runs it (`native`).
+     */
     data class Ready(
         val model: String,
         val manifestId: String,
@@ -47,6 +91,19 @@ sealed interface EnsureEvent {
     ) : EnsureEvent
 }
 
+/**
+ * A chat request: the conversation so far, the tools the model may call, and how to sample.
+ * Fields left `null` use the model's or the engine's defaults.
+ *
+ * @property messages The conversation, oldest first; a [Role.System] message first if any.
+ * @property tools Functions the model may call ([ChatResponse.toolCalls]).
+ * @property temperature Sampling temperature; 0 is greedy (always the most likely token).
+ * @property topP Nucleus sampling: keep the most likely tokens up to this probability mass.
+ * @property topK Keep only the [topK] most likely tokens.
+ * @property maxTokens The most tokens the answer may have.
+ * @property seed A seed for reproducible sampling.
+ * @property stop Strings that end the answer when the model writes them.
+ */
 data class ChatRequest(
     val messages: List<ChatMessage>,
     val tools: List<ToolSpec> = emptyList(),
@@ -60,18 +117,33 @@ data class ChatRequest(
     val session: String? = null,
     /** The model's thinking mode, where it has one; thoughts come back in [ChatResponse.reasoning]. */
     val reasoning: Boolean = false,
+    /** Min-p sampling: drop tokens less likely than this share of the most likely one's probability. */
     val minP: Float? = null,
 )
 
+/**
+ * One message of a conversation.
+ *
+ * @property role Who wrote it.
+ * @property parts What it holds: text, images ([Part.Image]) and sounds ([Part.Audio]).
+ * @property toolCalls The calls an [Role.Assistant] message made (from [ChatResponse.toolCalls]).
+ * @property toolCallId For a [Role.Tool] message: the [ToolCall.id] it answers.
+ */
 data class ChatMessage(
     val role: Role,
     val parts: List<Part>,
     val toolCalls: List<ToolCall> = emptyList(),
     val toolCallId: String? = null,
 ) {
+    /** Shorthands for text messages. */
     companion object {
+        /** Instructions for the model, before the conversation. */
         fun system(text: String) = ChatMessage(Role.System, listOf(Part.Text(text)))
+
+        /** What the user said. */
         fun user(text: String) = ChatMessage(Role.User, listOf(Part.Text(text)))
+
+        /** What the model answered earlier. */
         fun assistant(text: String) = ChatMessage(Role.Assistant, listOf(Part.Text(text)))
 
         /** A tool's answer to the call [toolCallId]. */
@@ -80,38 +152,106 @@ data class ChatMessage(
     }
 }
 
-enum class Role { System, User, Assistant, Tool }
+/** Who wrote a [ChatMessage]. */
+enum class Role {
+    /** Instructions for the model. */
+    System,
 
+    /** The person using the app. */
+    User,
+
+    /** The model. */
+    Assistant,
+
+    /** A tool's result, answering a [ToolCall]. */
+    Tool,
+}
+
+/** A piece of a [ChatMessage], or an input to [CavsMesh.embedParts]. */
 sealed interface Part {
-    data class Text(val text: String) : Part
+    /** Text: [text]. */
+    data class Text(
+        /** The text. */
+        val text: String,
+    ) : Part
 
-    /**
-     * PNG, JPEG or WebP bytes; [mime] as `image/png`, `image/jpeg`, `image/webp`. [detail]:
-     * how many tokens the model spends on it (OpenAI's `detail`).
-     */
-    class Image(val bytes: ByteArray, val mime: String, val detail: ImageDetail = ImageDetail.Auto) : Part
+    /** An image, for models that take images. */
+    class Image(
+        /** The PNG, JPEG or WebP file's bytes. */
+        val bytes: ByteArray,
+        /** Its type: `image/png`, `image/jpeg` or `image/webp`. */
+        val mime: String,
+        /** How many tokens the model spends on it (OpenAI's `detail`). */
+        val detail: ImageDetail = ImageDetail.Auto,
+    ) : Part
 
-    /** A WAV file's bytes (any rate, mono or stereo). */
-    class Audio(val wav: ByteArray) : Part
+    /** A sound, for models that take sounds. */
+    class Audio(
+        /** A WAV file's bytes (any rate, mono or stereo). */
+        val wav: ByteArray,
+    ) : Part
 }
 
 /**
  * How finely a model looks at an image: Gemma 4 spends 70 tokens on it at [Low], 560 at
  * [High], 280 at [Auto].
  */
-enum class ImageDetail { Auto, Low, High }
+enum class ImageDetail {
+    /** The model's default (280 tokens on Gemma 4). */
+    Auto,
 
-/** An OpenAI function tool; [parametersJson] is its JSON Schema. */
-data class ToolSpec(val name: String, val description: String, val parametersJson: String)
+    /** Fewer tokens: faster, less detail (70 on Gemma 4). */
+    Low,
 
-/** A call the model made; [argumentsJson] is a JSON object as text. */
-data class ToolCall(val id: String, val name: String, val argumentsJson: String)
-
-sealed interface ChatEvent {
-    data class Delta(val text: String) : ChatEvent
-    data class Done(val response: ChatResponse) : ChatEvent
+    /** More tokens: slower, more detail (560 on Gemma 4). */
+    High,
 }
 
+/**
+ * An OpenAI function tool the model may call.
+ *
+ * @property name The function's name, as the model will call it.
+ * @property description What it does, for the model.
+ * @property parametersJson Its parameters as a JSON Schema object, as text.
+ */
+data class ToolSpec(val name: String, val description: String, val parametersJson: String)
+
+/**
+ * A call the model made.
+ *
+ * @property id The call's id; a [Role.Tool] message answers it with [ChatMessage.toolCallId].
+ * @property name The [ToolSpec.name] called.
+ * @property argumentsJson Its arguments, a JSON object as text.
+ */
+data class ToolCall(val id: String, val name: String, val argumentsJson: String)
+
+/** What [CavsMesh.chatStream] emits: [Delta]s as the answer is written, then one [Done]. */
+sealed interface ChatEvent {
+    /** The next piece of the answer's text (not its thoughts or tool calls). */
+    data class Delta(
+        /** The piece: a few characters, the text that follows what came before. */
+        val text: String,
+    ) : ChatEvent
+
+    /** The end of the answer. */
+    data class Done(
+        /** The whole response, its text, tool calls and timings included. */
+        val response: ChatResponse,
+    ) : ChatEvent
+}
+
+/**
+ * A model's answer.
+ *
+ * @property text The answer.
+ * @property reasoning Its thoughts, when [ChatRequest.reasoning] asked for them and the model has a thinking mode.
+ * @property toolCalls The tools it called; answer them with [ChatMessage.tool] and ask again.
+ * @property promptTokens Tokens in the prompt.
+ * @property completionTokens Tokens in the answer.
+ * @property timings How long each step took.
+ * @property engine The engine that answered (`native`).
+ * @property device What it computed on (`cpu`, `metal`, `vulkan`…).
+ */
 data class ChatResponse(
     val text: String,
     val reasoning: String?,
@@ -127,6 +267,19 @@ data class ChatResponse(
     val rawJson: String,
 )
 
+/**
+ * How long a chat call took, as the runtime measured it. Times in milliseconds.
+ *
+ * @property loadMs Loading the model, when this call loaded it.
+ * @property prefillMs Reading the prompt.
+ * @property ttftMs Until the first token of the answer.
+ * @property decodeMs Writing the answer.
+ * @property prefillTps Prompt tokens read per second.
+ * @property decodeTps Answer tokens written per second.
+ * @property reusedTokens Prompt tokens a [ChatRequest.session] let the engine skip.
+ * @property imageMs Reading the images.
+ * @property audioMs Reading the sounds.
+ */
 data class Timings(
     val loadMs: Long,
     val prefillMs: Long,
@@ -139,21 +292,85 @@ data class Timings(
     val audioMs: Long = 0,
 )
 
-/** A failure of the runtime; [code] is `MESH-E-…` (`MESH-E-CANCELLED`, `MESH-E-UNSUPPORTED`…). */
-class CavsMeshException(val code: String, message: String) : RuntimeException(message)
+/**
+ * A failure of the runtime. [code] is stable and is what to branch on ([MeshErrorCode]); the
+ * message is for people.
+ */
+class CavsMeshException(
+    /** What failed: one of [MeshErrorCode] (`MESH-E-…`). */
+    val code: String,
+    message: String,
+) : RuntimeException(message)
+
+/** The [CavsMeshException.code]s the runtime uses. */
+object MeshErrorCode {
+    /** A malformed request, or one that asks for something impossible; also a call after [CavsMesh.close]. */
+    const val INVALID = "MESH-E-INVALID"
+
+    /** No such model or version in the source, and none on the device. */
+    const val NOT_FOUND = "MESH-E-NOT-FOUND"
+
+    /** The source asks for a token, or refused the one given ([MeshConfig.token]). */
+    const val UNAUTHORIZED = "MESH-E-UNAUTHORIZED"
+
+    /** The token may not read this. */
+    const val FORBIDDEN = "MESH-E-FORBIDDEN"
+
+    /** What was asked for is not available right now. */
+    const val UNAVAILABLE = "MESH-E-UNAVAILABLE"
+
+    /** The engine failed while running the model (a GPU failure, for example); the model is unloaded. */
+    const val ENGINE = "MESH-E-ENGINE"
+
+    /** The model source (CAVS DB) refused or failed: a download, a signature check, a record. */
+    const val CAVS = "MESH-E-CAVS"
+
+    /** What was downloaded does not match what the source promised. */
+    const val INTEGRITY = "MESH-E-INTEGRITY"
+
+    /** A bug in the runtime or the SDK. */
+    const val INTERNAL = "MESH-E-INTERNAL"
+
+    /** The work was stopped: its collector or coroutine was cancelled. */
+    const val CANCELLED = "MESH-E-CANCELLED"
+
+    /** This build, engine or model does not do what was asked (an image to a text-only model, for example). */
+    const val UNSUPPORTED = "MESH-E-UNSUPPORTED"
+}
 
 /**
- * What was said: the text, its sentences ([segments]) and, when asked for with `timestamps`,
- * its [words], each with its times.
+ * What was said ([CavsMesh.transcribe]).
+ *
+ * @property text All of it.
+ * @property segments Its sentences, in order (timed when `timestamps` was asked for).
+ * @property words Its words with their times, when `timestamps` was asked for; else empty.
  */
 data class Transcript(val text: String, val segments: List<Segment>, val words: List<Segment> = emptyList())
 
+/**
+ * A stretch of a [Transcript]: a sentence or a word.
+ *
+ * @property startMs When it starts, in milliseconds from the start of the sound.
+ * @property endMs When it ends.
+ * @property text What was said.
+ */
 data class Segment(val startMs: Long, val endMs: Long, val text: String)
 
-/** A WAV file's bytes, its sample rate, and the voices the model has. */
+/**
+ * Speech from [CavsMesh.speak].
+ *
+ * @property wav A WAV file's bytes.
+ * @property sampleRate Its sample rate, in Hz.
+ * @property voices The voices the model has, for the `voice` argument.
+ */
 class Speech(val wav: ByteArray, val sampleRate: Int, val voices: List<String>)
 
-/** A point on an image, normalized to 0..1 from the top left. */
+/**
+ * A point on an image, normalized from the top left.
+ *
+ * @property x From 0 (left edge) to 1 (right edge).
+ * @property y From 0 (top edge) to 1 (bottom edge).
+ */
 data class Point(val x: Float, val y: Float)
 
 /** What a [Stroke] says about the pixels it covers (Gallery's Magic touch brushes). */
@@ -168,16 +385,33 @@ enum class Brush {
     Lasso,
 }
 
-/** A stroke drawn over an image: its points, normalized, in the order drawn. */
+/**
+ * A stroke drawn over an image.
+ *
+ * @property points Its points, normalized, in the order drawn.
+ * @property brush What it marks.
+ */
 data class Stroke(val points: List<Point>, val brush: Brush = Brush.Positive)
 
 /**
- * One byte a pixel, row by row, 0..255 (the model's probability that the pixel is the
- * object's); [coverage] is the share of pixels above one half.
+ * An object's mask from [CavsMesh.segment], the size of the image.
+ *
+ * @property width The image's width, in pixels.
+ * @property height Its height.
+ * @property alpha One byte a pixel, row by row from the top left, 0..255: the model's
+ *   probability that the pixel is the object's.
+ * @property coverage The share of pixels above one half.
  */
 class Mask(val width: Int, val height: Int, val alpha: ByteArray, val coverage: Float = 0f)
 
-/** A model the source offers. */
+/**
+ * A model the source offers ([CavsMesh.catalog]), at its latest version.
+ *
+ * @property name The model's name in the source.
+ * @property manifestId Exactly which weights the version is.
+ * @property bytes Its download size.
+ * @property labels What the source says about it (`family`, `quantization`…).
+ */
 data class RemoteModel(
     val name: String,
     /** `vN`. */
@@ -192,7 +426,13 @@ data class RemoteModel(
     val reference: String get() = "$name@$version"
 }
 
-/** A model on the device. */
+/**
+ * A model on the device ([CavsMesh.installed]).
+ *
+ * @property manifestId Exactly which weights.
+ * @property bytesOnDisk What it takes in [MeshConfig.dataDir].
+ * @property loaded Whether it is in memory now.
+ */
 data class InstalledModel(
     /** `name@vN`. */
     val model: String,
@@ -201,6 +441,16 @@ data class InstalledModel(
     val loaded: Boolean,
 )
 
+/**
+ * What the runtime sees on this device ([CavsMesh.deviceInfo]).
+ *
+ * @property version The runtime's version.
+ * @property engines The engines this build has (`native`, …).
+ * @property cpu The CPU.
+ * @property gpus The GPUs it can use; empty when none.
+ * @property memory The device's memory.
+ * @property rawJson The runtime's whole answer.
+ */
 data class DeviceInfo(
     val version: String,
     val engines: List<String>,
@@ -210,10 +460,28 @@ data class DeviceInfo(
     val rawJson: String,
 )
 
+/**
+ * The CPU.
+ *
+ * @property arch Its architecture (`aarch64`, `x86_64`).
+ * @property cores Its cores.
+ * @property features The instruction set extensions the runtime found, as it names them.
+ */
 data class CpuInfo(val arch: String, val cores: Int, val features: List<String>)
 
-/** [backend] is `metal`, `vulkan`, `dx12`, `gl`…; [memory] in bytes, 0 when unknown. */
+/**
+ * A GPU.
+ *
+ * @property name Its name, as the system reports it.
+ * @property backend How the runtime reaches it: `metal`, `vulkan`, `dx12`, `gl`…
+ * @property memory Its memory in bytes; 0 when unknown.
+ */
 data class GpuInfo(val name: String, val backend: String, val memory: Long)
 
-/** Bytes; 0 when unknown. */
+/**
+ * The device's memory.
+ *
+ * @property total All of it, in bytes; 0 when unknown.
+ * @property available What is free now, in bytes; 0 when unknown.
+ */
 data class MemoryInfo(val total: Long, val available: Long)

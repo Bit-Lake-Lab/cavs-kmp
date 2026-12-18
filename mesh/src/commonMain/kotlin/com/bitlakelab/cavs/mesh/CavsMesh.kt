@@ -26,11 +26,29 @@ import kotlinx.coroutines.withContext
  * Blocking native work runs on [Dispatchers.IO]. Cancelling the collector of [ensure] or
  * [chatStream] — or the coroutine of [chat] — stops the native work. One [CavsMesh] is safe
  * to share between coroutines; [close] waits for the calls in flight.
+ *
+ * Calls fail with [CavsMeshException], whose [CavsMeshException.code] is one of
+ * [MeshErrorCode].
+ *
+ * ```kotlin
+ * val mesh = CavsMesh.open(MeshConfig(dataDir = dir, source = "https://host/r/models"))
+ * mesh.ensure("gemma-3-270m-it").collect { if (it is EnsureEvent.Progress) show(it) }
+ * mesh.chatStream("gemma-3-270m-it", ChatRequest(listOf(ChatMessage.user("Hi"))))
+ *     .collect { if (it is ChatEvent.Delta) print(it.text) }
+ * ```
  */
 class CavsMesh private constructor(private val native: NativeMesh) : AutoCloseable {
 
+    /** Opening the mesh, and the runtime's version. */
     companion object {
-        /** Open the mesh: the app's model cache in [MeshConfig.dataDir], models from [MeshConfig.source]. */
+        /**
+         * Open the mesh: the app's model cache in [MeshConfig.dataDir], models from
+         * [MeshConfig.source]. Opening is quick and does not touch the network; keep one
+         * [CavsMesh] for the whole app.
+         *
+         * @throws CavsMeshException when the configuration is invalid or the data directory
+         *   cannot be used.
+         */
         fun open(config: MeshConfig): CavsMesh = CavsMesh(openNativeMesh(Codec.config(config)))
 
         /** The runtime library's version. */

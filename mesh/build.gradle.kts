@@ -6,8 +6,11 @@ import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTes
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidLibrary)
+    alias(libs.plugins.dokka)
     `maven-publish`
 }
+
+description = "On-device AI for Kotlin Multiplatform: models pulled from a CAVS DB source, verified and run on the device by the CAVS Mesh runtime (Android, iOS, desktop JVM)."
 
 /** Where scripts/build-natives.sh puts the runtime for each iOS target. */
 val iosNatives = mapOf(
