@@ -76,8 +76,11 @@ class MeshDeviceTest {
             args.getString(name)?.let { if (name == "CAVS_KMP_TEST_REQUIRES") it.replace('+', ' ') else it }
         }
         assumeTrue("needs CAVS_KMP_TEST_SOURCE and a CAVS_KMP_TEST_SEGMENT, _EMBED_MEDIA, _TRANSCRIBE or _SPEAK model", speech.ready)
-        SpeechScenarios.all(speech)
-        dir.deleteRecursively()
+        try {
+            SpeechScenarios.all(speech)
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 
     private fun dirSize(dir: File): Long = dir.walk().filter { it.isFile }.sumOf { it.length() }

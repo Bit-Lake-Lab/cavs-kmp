@@ -106,13 +106,16 @@ class MeshIosTest {
 
     @Test
     fun speechAndSegmentation() = runBlocking {
-        val speech = SpeechSetup.from(NSTemporaryDirectory() + "cavs-kmp-speech-" + kotlin.random.Random.nextInt(1 shl 30)) {
-            getenv(it)?.toKString()
-        }
+        val dir = NSTemporaryDirectory() + "cavs-kmp-speech-" + kotlin.random.Random.nextInt(1 shl 30)
+        val speech = SpeechSetup.from(dir) { getenv(it)?.toKString() }
         if (!speech.ready) {
             println("skipped: needs CAVS_KMP_TEST_SOURCE and a CAVS_KMP_TEST_SEGMENT, _EMBED_MEDIA, _TRANSCRIBE or _SPEAK model")
             return@runBlocking
         }
-        SpeechScenarios.all(speech)
+        try {
+            SpeechScenarios.all(speech)
+        } finally {
+            NSFileManager.defaultManager.removeItemAtPath(dir, null)
+        }
     }
 }
