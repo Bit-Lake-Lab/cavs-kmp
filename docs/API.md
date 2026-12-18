@@ -70,7 +70,9 @@ char *cavs_mesh_device_info(CavsMesh *mesh, char **err);
  *     "mesh": {..., "timings": {"load_ms", "audio_duration_ms", "compute_ms", "rtf"}}} */
 char *cavs_mesh_transcribe(CavsMesh *mesh, const char *model, const char *request, char **err);
 
-/* Text to speech. request: {"input": "...", "voice": "...", "speed": 1.0}
+/* Text to speech (Kokoro 82M: 54 voices, speed; Pocket TTS: one model per language, 7
+ * languages, its voices; Phonon 31M: "default"; the last two refuse a speed other than 1).
+ * request: {"input": "...", "voice": "...", "speed": 1.0}
  * -> {"audio": {"data": "<base64 WAV>", "sample_rate": N}, "voices": [...], "mesh": {...}} */
 char *cavs_mesh_speak(CavsMesh *mesh, const char *model, const char *request, char **err);
 
@@ -218,7 +220,7 @@ data class DeviceInfo(val version: String, val engines: List<String>, val cpu: C
 data class CpuInfo(val arch: String, val cores: Int, val features: List<String>)
 data class GpuInfo(val name: String, val backend: String, val memory: Long)
 data class MemoryInfo(val total: Long, val available: Long)
-const val SDK_VERSION: String                                       // "0.1.4"
+const val SDK_VERSION: String                                       // "0.1.5"
 ```
 
 Additions in the SDK beyond the lines above, all with defaults so code written against
