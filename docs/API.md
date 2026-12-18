@@ -220,7 +220,7 @@ data class DeviceInfo(val version: String, val engines: List<String>, val cpu: C
 data class CpuInfo(val arch: String, val cores: Int, val features: List<String>)
 data class GpuInfo(val name: String, val backend: String, val memory: Long)
 data class MemoryInfo(val total: Long, val available: Long)
-const val SDK_VERSION: String                                       // "0.1.6"
+const val SDK_VERSION: String                                       // "0.1.7"
 ```
 
 Additions in the SDK beyond the lines above, all with defaults so code written against
