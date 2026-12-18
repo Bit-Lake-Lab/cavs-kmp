@@ -56,4 +56,5 @@ runtime's build produces them, but no release carries them yet.
 
 Apps use the same `kotlinx-coroutines` major version (1.x). The `models` module brings Ktor 3
 and `kotlinx-serialization` 1.x. The `compose` module (from 0.1.8) is built against Compose
-Multiplatform 1.13 and needs that version or later in the app.
+Multiplatform 1.13 and needs that version or later in the app; on Android, Compose 1.13 asks the
+app to compile against API 37.1 (`compileSdk { version = release(37) { minorApiLevel = 1 } }`).

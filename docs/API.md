@@ -250,7 +250,7 @@ sealed interface ModelState {                                          // what a
     data object Idle
     data class Downloading(val bytesDone: Long, val bytesTotal: Long) { val fraction: Float? }
     data class Loading(val phase: String, val done: Long = 0, val total: Long = 0) { val fraction: Float? }
-    data class Ready(val ready: EnsureEvent.Ready) { val model: String }
+    data class Ready(val reference: String, val ready: EnsureEvent.Ready) { val model: String }
     data class Failed(val error: Throwable) { val code: String? }
 }
 class ModelStateHolder(scope: CoroutineScope, ensure: (String, EnsureOptions) -> Flow<EnsureEvent>) {
@@ -299,7 +299,7 @@ a URL. One entry per model a user can pick:
     "id": "gemma-4-e4b-it",
     "displayName": "Gemma 4 E4B",
     "description": "...",
-    "model": "gemma-4-e4b-it@latest",
+    "model": "gemma-4-e4b-it",
     "bytes": 0,
     "minRamGb": 12,
     "tasks": ["llm_chat", "llm_prompt_lab", "llm_agent_chat", "llm_ask_image", "llm_ask_audio"],

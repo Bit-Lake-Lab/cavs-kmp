@@ -81,10 +81,12 @@ class CavsMesh private constructor(private val native: NativeMesh) : AutoCloseab
     suspend fun catalog(): List<RemoteModel> = Codec.catalog(io { catalog() })
 
     /**
-     * Make [model] (`name@vN`, `name@latest`, `name@promotion:production`…) ready on the
-     * device: pulled (only what is missing), verified, materialized and loaded. Emits
+     * Make [model] (`name` for its newest version, or `name@vN` for exactly that one) ready on
+     * the device: pulled (only what is missing), verified, materialized and loaded. Emits
      * [EnsureEvent.Progress] along the way and [EnsureEvent.Ready] last. With no network, the
-     * last version verified here is served (`offline`).
+     * last version verified here is served (`offline`). The other calls ([chat], [embed]…)
+     * find the model by this same reference, not by the `name@vN` that [EnsureEvent.Ready]
+     * reports.
      */
     fun ensure(model: String, options: EnsureOptions = EnsureOptions()): Flow<EnsureEvent> = channelFlow {
         val scope: CoroutineScope = this

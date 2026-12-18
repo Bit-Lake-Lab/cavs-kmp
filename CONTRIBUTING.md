@@ -44,6 +44,7 @@ gitignored; never commit them.
 | `./gradlew :models:jvmTest` | the catalog, `DeviceFit` | nothing |
 | `./gradlew :mesh:jvmTest` | the JSON mapping; the runtime scenarios when configured | the binaries and a model source for the scenarios |
 | `./gradlew :compose:jvmTest` | the Compose state holders and the chat list (desktop UI tests) | nothing |
+| `cd samples/compose-chat && ./gradlew :composeApp:jvmTest` | the sample's first screen; the whole sample against a model source when configured | the binaries and a model source for the end-to-end test |
 | `./gradlew :mesh:iosSimulatorArm64Test` | the same on an iOS simulator | macOS, a booted simulator named by `cavs.ios.simulator` |
 | `./gradlew :mesh:connectedAndroidTest` | the same on an Android device or emulator | a device |
 

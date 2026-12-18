@@ -49,13 +49,16 @@ sealed interface ModelState {
     }
 
     /**
-     * Ready to use: chat with [model].
+     * Ready to use: chat with [reference].
      *
+     * @property reference The reference the model was loaded with ([ModelStateHolder.load]'s
+     *   `model`, `gemma-3-1b-it` or `name@vN`): what to pass to chat and other calls, which find
+     *   a loaded model by the reference it was made ready with.
      * @property ready What the runtime reported: the exact version, the device it runs on,
      *   whether it was served offline, how long it took to load.
      */
-    data class Ready(val ready: EnsureEvent.Ready) : ModelState {
-        /** The exact version made ready, `name@vN`: what to pass to chat calls. */
+    data class Ready(val reference: String, val ready: EnsureEvent.Ready) : ModelState {
+        /** The exact version made ready, `name@vN`, for display. */
         val model: String get() = ready.model
     }
 
@@ -110,7 +113,7 @@ class ModelStateHolder(
                     state = when (e) {
                         is EnsureEvent.Progress ->
                             if (e.phase == "fetch") ModelState.Downloading(e.done, e.total) else ModelState.Loading(e.phase, e.done, e.total)
-                        is EnsureEvent.Ready -> ModelState.Ready(e)
+                        is EnsureEvent.Ready -> ModelState.Ready(model, e)
                     }
                 }
             } catch (e: CancellationException) {

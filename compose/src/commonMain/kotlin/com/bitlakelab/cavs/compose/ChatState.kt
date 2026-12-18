@@ -124,7 +124,8 @@ class ChatState(
 
     /**
      * Send [text] (with [attachments], for models that take images or sounds) to [model] and
-     * stream its answer into [messages].
+     * stream its answer into [messages]. [model] is the reference the model was made ready
+     * with ([ModelState.Ready.reference]).
      *
      * @return false, and nothing is sent, while another answer is being written or when there
      *   is nothing to send.
