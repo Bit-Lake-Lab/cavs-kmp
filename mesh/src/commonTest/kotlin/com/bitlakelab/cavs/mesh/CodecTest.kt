@@ -1,0 +1,153 @@
+package com.bitlakelab.cavs.mesh
+
+import com.bitlakelab.cavs.mesh.internal.Codec
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** The JSON the SDK sends to the runtime and reads back, without the runtime. */
+class CodecTest {
+    private fun parse(s: String) = Json.parseToJsonElement(s).jsonObject
+
+    @Test
+    fun configAndOptions() {
+        val c = parse(Codec.config(MeshConfig("/data", "https://h/r/gallery", "t", listOf("signed-by ab"))))
+        assertEquals("/data", c["data_dir"]!!.jsonPrimitive.content)
+        assertEquals("t", c["cavs_token"]!!.jsonPrimitive.content)
+        assertEquals("signed-by ab", c["requires"]!!.jsonArray[0].jsonPrimitive.content)
+        assertNull(parse(Codec.config(MeshConfig("/d", "/repo")))["cavs_token"])
+
+        val o = parse(Codec.ensureOptions(EnsureOptions(device = Device.Gpu, threads = 4, context = 4096, engineArgs = mapOf("precision" to "exact"))))
+        assertEquals("native", o["engine"]!!.jsonPrimitive.content)
+        assertEquals("gpu", o["device"]!!.jsonPrimitive.content)
+        assertEquals(4, o["threads"]!!.jsonPrimitive.content.toInt())
+        assertEquals(4096, o["context"]!!.jsonPrimitive.content.toInt())
+        assertEquals("exact", o["engine_args"]!!.jsonObject["precision"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun chatRequests() {
+        val call = ToolCall("call_1", "turn_on_flashlight", """{"on":true}""")
+        val r = ChatRequest(
+            messages = listOf(
+                ChatMessage.system("Be brief."),
+                ChatMessage(Role.User, listOf(Part.Text("What is this?"), Part.Image(byteArrayOf(1, 2, 3), "image/png"), Part.Audio(byteArrayOf(4)))),
+                ChatMessage(Role.Assistant, emptyList(), toolCalls = listOf(call)),
+                ChatMessage.tool("call_1", """{"ok":true}"""),
+            ),
+            tools = listOf(ToolSpec("turn_on_flashlight", "Turns it on", """{"type":"object","properties":{"on":{"type":"boolean"}}}""")),
+            temperature = 0f, topK = 64, topP = 0.95f, minP = 0.05f, maxTokens = 128, seed = 7,
+            stop = listOf("</s>"), session = "s1", reasoning = true,
+        )
+        val j = parse(Codec.chatRequest("gemma@v1", r))
+        assertEquals("gemma@v1", j["model"]!!.jsonPrimitive.content)
+        val m = j["messages"]!!.jsonArray
+        assertEquals("system", m[0].jsonObject["role"]!!.jsonPrimitive.content)
+        assertEquals("Be brief.", m[0].jsonObject["content"]!!.jsonPrimitive.content)
+        val parts = m[1].jsonObject["content"]!!.jsonArray
+        assertEquals("text", parts[0].jsonObject["type"]!!.jsonPrimitive.content)
+        assertEquals("data:image/png;base64,AQID", parts[1].jsonObject["image_url"]!!.jsonObject["url"]!!.jsonPrimitive.content)
+        assertEquals("wav", parts[2].jsonObject["input_audio"]!!.jsonObject["format"]!!.jsonPrimitive.content)
+        val tc = m[2].jsonObject["tool_calls"]!!.jsonArray[0].jsonObject
+        assertEquals("""{"on":true}""", tc["function"]!!.jsonObject["arguments"]!!.jsonPrimitive.content, "arguments travel as a JSON string")
+        assertEquals("", m[2].jsonObject["content"]!!.jsonPrimitive.content)
+        assertEquals("call_1", m[3].jsonObject["tool_call_id"]!!.jsonPrimitive.content)
+        assertEquals("turn_on_flashlight", m[3].jsonObject["name"]!!.jsonPrimitive.content, "the tool answered is named")
+        val tool = j["tools"]!!.jsonArray[0].jsonObject["function"]!!.jsonObject
+        assertTrue(tool["parameters"] is JsonObject, "parameters are a schema, not a string")
+        assertEquals("0.0", j["temperature"]!!.jsonPrimitive.content)
+        assertEquals("64", j["top_k"]!!.jsonPrimitive.content)
+        assertEquals("s1", j["session"]!!.jsonPrimitive.content)
+        assertEquals("true", j["reasoning"]!!.jsonPrimitive.content)
+        assertTrue(j["stop"] is JsonArray)
+        val plain = parse(Codec.chatRequest("m", ChatRequest(listOf(ChatMessage.user("hi")))))
+        assertNull(plain["reasoning"])
+        assertNull(plain["tools"])
+    }
+
+    @Test
+    fun chatResponses() {
+        val raw = """
+            {"id":"x","object":"chat.completion","created":1,"model":"m",
+             "choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","content":null,
+                "reasoning_content":"thinking",
+                "tool_calls":[{"id":"call_9","type":"function","function":{"name":"f","arguments":"{\"a\":1}"}}]}}],
+             "usage":{"prompt_tokens":12,"completion_tokens":5,"total_tokens":17},
+             "mesh":{"model":"m@v1","manifest_id":"ab","engine":"native","device":"gpu (Apple M5 Pro, Metal)",
+                     "timings":{"load_ms":10,"prefill_ms":20,"ttft_ms":25,"decode_ms":30,"prefill_tps":600.5,
+                                "decode_tps":50.25,"reused_tokens":8,"image_ms":0,"audio_ms":0}}}
+        """.trimIndent()
+        val r = Codec.chatResponse(raw)
+        assertEquals("", r.text)
+        assertEquals("thinking", r.reasoning)
+        assertEquals(listOf(ToolCall("call_9", "f", """{"a":1}""")), r.toolCalls)
+        assertEquals("tool_calls", r.finishReason)
+        assertEquals(12, r.promptTokens)
+        assertEquals(5, r.completionTokens)
+        assertEquals(Timings(10, 20, 25, 30, 600.5, 50.25, 8), r.timings)
+        assertEquals("native", r.engine)
+        assertEquals("metal", r.device)
+        assertEquals(raw, r.rawJson)
+        assertEquals("cpu", Codec.shortDevice("cpu (neon+dotprod, 6 threads)"))
+        assertEquals("vulkan", Codec.shortDevice("vulkan"))
+    }
+
+    @Test
+    fun errorsAndEvents() {
+        val e = Codec.error("""{"error":{"message":"cancelled: by the app","type":"MESH-E-CANCELLED","code":"MESH-E-CANCELLED"}}""")
+        assertEquals("MESH-E-CANCELLED", e.code)
+        assertEquals("cancelled: by the app", e.message)
+        assertEquals("MESH-E-INTERNAL", Codec.error("boom").code)
+        val p = Codec.event("""{"model":"m","phase":"fetch","done":10,"total":100}""")!!
+        assertEquals(EnsureEvent.Progress("fetch", 10, 100), p)
+        val ready = Codec.ready("""{"model":"m@v1","manifest_id":"ab","bytes_fetched":5,"offline":false,"engine":"native","device":"cpu (neon, 4 threads)","load_ms":12}""")
+        assertEquals(EnsureEvent.Ready("m@v1", "ab", 5, false, "native", "cpu", 12), ready)
+    }
+
+    @Test
+    fun listsAndInfo() {
+        val cat = Codec.catalog("""{"models":[{"name":"g","version":"v2","manifest_id":"ab","bytes":9,"format":"gguf","labels":{"family":"gemma","tensors":12}}]}""")
+        assertEquals("g@v2", cat[0].reference)
+        assertEquals("12", cat[0].labels["tensors"])
+        val numeric = Codec.catalog("""{"models":[{"name":"g","version":3}]}""")
+        assertEquals("v3", numeric[0].version)
+        val inst = Codec.installed("""{"models":[{"model":"g@v2","manifest_id":"ab","bytes_on_disk":100,"loaded":true}]}""")
+        assertEquals(InstalledModel("g@v2", "ab", 100, true), inst[0])
+        assertEquals(42, Codec.bytesFreed("""{"removed":true,"bytes_freed":42}"""))
+        val d = Codec.deviceInfo("""{"version":"0.6.0","engines":["native","onnx"],"cpu":{"arch":"aarch64","cores":12,"features":["neon","dotprod"]},"gpus":[{"name":"Apple M5 Pro","backend":"metal","memory":0}],"memory":{"total":100,"available":50}}""")
+        assertEquals(listOf("native", "onnx"), d.engines)
+        assertEquals(12, d.cpu.cores)
+        assertEquals("metal", d.gpus[0].backend)
+        assertEquals(MemoryInfo(100, 50), d.memory)
+        val emb = Codec.embeddings("""{"object":"list","data":[{"index":1,"embedding":[3.0]},{"index":0,"embedding":[1.0,2.0]}]}""")
+        assertContentEquals(floatArrayOf(1f, 2f), emb[0])
+        assertContentEquals(floatArrayOf(3f), emb[1])
+    }
+
+    @Test
+    fun speechAndSegmentation() {
+        val t = Codec.transcript("""{"text":"hola","segments":[{"start_ms":0,"end_ms":500,"text":"hola"}]}""")
+        assertEquals(Segment(0, 500, "hola"), t.segments[0])
+        val s = Codec.speech("""{"audio":{"data":"AQID","sample_rate":24000},"voices":["af"]}""")
+        assertContentEquals(byteArrayOf(1, 2, 3), s.wav)
+        assertEquals(24000, s.sampleRate)
+        val mask = Codec.mask("""{"mask":{"width":2,"height":1,"data":"AP8="}}""")
+        assertContentEquals(byteArrayOf(0, -1), mask.alpha)
+        val req = parse(Codec.segmentRequest(Part.Image(byteArrayOf(1), "image/png"), listOf(Point(0.5f, 0.25f))))
+        assertEquals("0.25", req["points"]!!.jsonArray[0].jsonObject["y"]!!.jsonPrimitive.content)
+        val tr = parse(Codec.transcribeRequest(byteArrayOf(1, 2, 3), null, true))
+        assertEquals("AQID", tr["audio"]!!.jsonObject["data"]!!.jsonPrimitive.content)
+        assertFalse(tr.containsKey("language"))
+        assertEquals(JsonPrimitive(true), tr["timestamps"])
+    }
+}

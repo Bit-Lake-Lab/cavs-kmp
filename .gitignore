@@ -22,3 +22,12 @@ iosApp/Pods/
 *.onnx
 /models/work/
 /benchmarks/raw/**/*.bin
+# the runtime's binaries: scripts/build-natives.sh builds them from natives/MESH_COMMIT
+/mesh/natives/
+/mesh/src/androidMain/jniLibs/
+/mesh/src/jvmMain/resources/natives/
+/.natives/
+*.so
+*.a
+*.dylib
+*.dll

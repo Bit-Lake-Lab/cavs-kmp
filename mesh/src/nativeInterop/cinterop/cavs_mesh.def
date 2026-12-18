@@ -1,0 +1,11 @@
+# The runtime's C ABI. The static library (libmesh_ffi.a, built by
+# scripts/build-natives.sh into mesh/natives/<target>/) is added per target in
+# mesh/build.gradle.kts and goes inside the klib, so an app links nothing else
+# but these system frameworks, which the Rust library (and wgpu on Metal) call.
+headers = cavs_mesh.h
+headerFilter = cavs_mesh.h
+package = com.bitlakelab.cavs.mesh.cinterop
+# What rustc lists for the static library (--print native-static-libs; the C
+# library and libSystem are linked anyway).
+linkerOpts = -framework Foundation -framework CoreFoundation -framework QuartzCore \
+    -framework Metal -framework CoreGraphics -lobjc -liconv
