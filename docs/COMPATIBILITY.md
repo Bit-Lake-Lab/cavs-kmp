@@ -48,7 +48,7 @@ runtime's build produces them, but no release carries them yet.
 |---|---|
 | Kotlin (to consume the SDK) | 2.4 or later |
 | Android `minSdk` | 24 |
-| Android `compileSdk` the SDK is built with | 37 |
+| Android `compileSdk` the SDK is built with | 37 (`compose`: 37.1) |
 | JVM bytecode | Java 11 |
 | JDK to run the desktop runtime | 11 or later |
 | iOS deployment target | the Kotlin/Native default for the Kotlin version you use |

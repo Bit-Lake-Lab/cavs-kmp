@@ -58,7 +58,11 @@ kotlin {
 
 android {
     namespace = "com.bitlakelab.cavs.compose"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    // Compose Multiplatform 1.13 compiles against Android 37.1, a minor API level, and its
+    // AAR metadata asks the same of libraries and apps that use it.
+    compileSdk {
+        version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 1 }
+    }
     defaultConfig {
         minSdk = libs.versions.android.minSdk.get().toInt()
     }
