@@ -1,0 +1,189 @@
+# CAVS KMP SDK — API contract
+
+This document is the contract between three pieces of work that move in parallel:
+
+- **cavs-mesh** (`orelvis15/cavs-mesh`): the runtime. Its C ABI (`crates/mesh-ffi`,
+  header `cavs_mesh.h`) grows the *apps API* below.
+- **cavs-kmp** (this repo): Kotlin Multiplatform SDK over that C ABI for Android, iOS and
+  desktop JVM, plus the model catalog.
+- **iagallery** (`orelvis15/iagallery`): a Compose Multiplatform app built only on this SDK.
+
+Change this file first (in a PR) when the contract has to change.
+
+## 1. C ABI (cavs-mesh `mesh-ffi`), JSON at the boundary
+
+Everything already in `cavs_mesh.h` stays as it is. Every new function follows the same
+rules: UTF-8 JSON in and out, `NULL` plus a JSON error in `*err` on failure, every returned
+string freed with `cavs_mesh_free_string`.
+
+```c
+/* Events while a model is made ready, and anything else long-running.
+ * json: {"model": "...", "phase": "resolve"|"fetch"|"verify"|"materialize"|"load",
+ *        "done": N, "total": N}       (bytes for fetch, steps otherwise; total 0 = unknown)
+ * Return 0 to cancel: the call then fails with code MESH-E-CANCELLED. */
+typedef int (*cavs_mesh_on_event)(const char *json, void *user);
+
+/* cavs_mesh_ensure_with plus events. options as for cavs_mesh_ensure_with, plus
+ * "device": "cpu"|"gpu"|"auto", "threads": N, "context": N (positions). */
+char *cavs_mesh_ensure_progress(CavsMesh *mesh, const char *model, const char *options,
+                                cavs_mesh_on_event on_event, void *user, char **err);
+
+/* What the source offers.
+ * -> {"models": [{"name": "gemma-4-e4b-it", "version": "v1", "manifest_id": "...",
+ *                 "bytes": N, "format": "gguf"|"hf"|"onnx"|"other", "labels": {...}}]} */
+char *cavs_mesh_catalog(CavsMesh *mesh, char **err);
+
+/* What is on the device.
+ * -> {"models": [{"model": "name@vN", "manifest_id": "...", "bytes_on_disk": N,
+ *                 "loaded": bool}]} */
+char *cavs_mesh_installed(CavsMesh *mesh, char **err);
+
+/* Unload and delete the local copy (chunks no other installed model shares).
+ * -> {"removed": bool, "bytes_freed": N} */
+char *cavs_mesh_remove(CavsMesh *mesh, const char *model, char **err);
+
+/* Free the engine's memory; files stay. -> {"unloaded": bool} */
+char *cavs_mesh_unload(CavsMesh *mesh, const char *model, char **err);
+
+/* An OpenAI embeddings request ({"input": "..." | ["...", ...]}) -> an OpenAI
+ * embeddings response, plus "mesh". */
+char *cavs_mesh_embed(CavsMesh *mesh, const char *model, const char *request, char **err);
+
+/* Forget the context a chat session cached. -> {"reset": bool} */
+char *cavs_mesh_session_reset(CavsMesh *mesh, const char *session, char **err);
+
+/* -> {"version": "...", "engines": ["native", "onnx", ...],
+ *     "cpu": {"arch": "...", "cores": N, "features": [...]},
+ *     "gpus": [{"name": "...", "backend": "metal"|"vulkan"|..., "memory": N}],
+ *     "memory": {"total": N, "available": N}} */
+char *cavs_mesh_device_info(CavsMesh *mesh, char **err);
+```
+
+### Chat requests (`cavs_mesh_chat`, `cavs_mesh_chat_stream`)
+
+OpenAI chat completions, with these parts honoured by the native engine:
+
+| field | meaning |
+|---|---|
+| `messages[].content` | a string, or an array of parts: `{"type": "text", "text"}`, `{"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,..."}}` (PNG/JPEG/WebP), `{"type": "input_audio", "input_audio": {"data": "<base64>", "format": "wav"}}` (any rate, mono or stereo; resampled to what the model wants) |
+| `tools`, `tool_choice` | OpenAI function tools; rendered with the model's own template (Gemma 4, FunctionGemma) |
+| `messages[].tool_calls`, `role: "tool"` + `tool_call_id` | the conversation around a call |
+| `temperature`, `top_p`, `top_k`, `min_p`, `seed`, `max_tokens`, `stop` | sampling; `temperature: 0` is greedy |
+| `session` | an app-chosen id: the engine keeps that conversation's keys and values and reuses the longest shared prefix on the next call |
+| `reasoning` | `true` turns on a model's thinking mode where its template has one; the thoughts come back in `message.reasoning_content` |
+
+The response is an OpenAI `chat.completion`: `choices[0].message.content`,
+`choices[0].message.tool_calls` (each `{"id", "type": "function", "function": {"name",
+"arguments": "<json string>"}}`), `choices[0].finish_reason` (`stop`|`length`|`tool_calls`|
+`cancelled`), `usage` (`prompt_tokens`, `completion_tokens`), and:
+
+```json
+"mesh": {"model": "gemma-4-e4b-it@v1", "manifest_id": "...", "engine": "native",
+         "device": "cpu"|"metal"|"vulkan"|...,
+         "timings": {"load_ms": 0, "prefill_ms": 0, "ttft_ms": 0, "decode_ms": 0,
+                     "prefill_tps": 0.0, "decode_tps": 0.0, "reused_tokens": 0,
+                     "image_ms": 0, "audio_ms": 0}}
+```
+
+Streaming hands text pieces to `on_text` (return 0 to stop: `finish_reason: "cancelled"`);
+the call's result is the whole response, tool calls included.
+
+## 2. Kotlin API (`com.bitlakelab.cavs.mesh`)
+
+Targets: `androidTarget` (JNI, `libmesh_ffi.so` for arm64-v8a and x86_64), `jvm` desktop (JNI,
+the library for the host is unpacked from the jar: darwin-aarch64 at least, linux-x86_64 and
+windows-x86_64 when built), `iosArm64`, `iosSimulatorArm64` (cinterop over `cavs_mesh.h`, the
+static library linked in). Android and JVM share one JNI source set.
+
+```kotlin
+class CavsMesh : AutoCloseable {
+    companion object {
+        fun open(config: MeshConfig): CavsMesh
+        val runtimeVersion: String
+    }
+    suspend fun catalog(): List<RemoteModel>
+    fun ensure(model: String, options: EnsureOptions = EnsureOptions()): Flow<EnsureEvent>
+    suspend fun installed(): List<InstalledModel>
+    suspend fun remove(model: String): Long           // bytes freed
+    suspend fun unload(model: String)
+    suspend fun chat(model: String, request: ChatRequest): ChatResponse
+    fun chatStream(model: String, request: ChatRequest): Flow<ChatEvent>
+    suspend fun embed(model: String, inputs: List<String>): List<FloatArray>
+    suspend fun resetSession(session: String)
+    suspend fun deviceInfo(): DeviceInfo
+    override fun close()
+}
+
+data class MeshConfig(val dataDir: String, val source: String, val token: String? = null,
+                      val requires: List<String> = emptyList())
+data class EnsureOptions(val engine: String = "native", val device: Device = Device.Auto,
+                         val threads: Int? = null, val context: Int? = null,
+                         val engineArgs: Map<String, String> = emptyMap())
+sealed interface EnsureEvent {
+    data class Progress(val phase: String, val done: Long, val total: Long) : EnsureEvent
+    data class Ready(val model: String, val manifestId: String, val bytesFetched: Long,
+                     val offline: Boolean, val engine: String) : EnsureEvent
+}
+data class ChatRequest(val messages: List<ChatMessage>, val tools: List<ToolSpec> = emptyList(),
+                       val temperature: Float? = null, val topP: Float? = null,
+                       val topK: Int? = null, val maxTokens: Int? = null, val seed: Long? = null,
+                       val stop: List<String> = emptyList(), val session: String? = null,
+                       val reasoning: Boolean = false)
+data class ChatMessage(val role: Role, val parts: List<Part>,
+                       val toolCalls: List<ToolCall> = emptyList(), val toolCallId: String? = null)
+enum class Role { System, User, Assistant, Tool }
+sealed interface Part {
+    data class Text(val text: String) : Part
+    class Image(val bytes: ByteArray, val mime: String) : Part     // PNG/JPEG/WebP
+    class Audio(val wav: ByteArray) : Part                         // a WAV file's bytes
+}
+data class ToolSpec(val name: String, val description: String, val parametersJson: String)
+data class ToolCall(val id: String, val name: String, val argumentsJson: String)
+sealed interface ChatEvent {
+    data class Delta(val text: String) : ChatEvent
+    data class Done(val response: ChatResponse) : ChatEvent
+}
+data class ChatResponse(val text: String, val reasoning: String?, val toolCalls: List<ToolCall>,
+                        val finishReason: String, val promptTokens: Int, val completionTokens: Int,
+                        val timings: Timings, val engine: String, val device: String,
+                        val rawJson: String)
+data class Timings(val loadMs: Long, val prefillMs: Long, val ttftMs: Long, val decodeMs: Long,
+                   val prefillTps: Double, val decodeTps: Double, val reusedTokens: Int)
+class CavsMeshException(val code: String, message: String) : RuntimeException(message)
+```
+
+Blocking native calls run on `Dispatchers.IO`. Cancelling the collector of `ensure` or
+`chatStream` cancels the native work (the callback returns 0). `CavsMesh` is safe to share
+between coroutines.
+
+## 3. Model catalog (`com.bitlakelab.cavs.models`)
+
+Pure Kotlin (kotlinx.serialization, Ktor client). An app ships a catalog and may refresh it from
+a URL. One entry per model a user can pick:
+
+```json
+{
+  "schema": 1,
+  "source": "https://models.example/r/gallery",
+  "models": [{
+    "id": "gemma-4-e4b-it",
+    "displayName": "Gemma 4 E4B",
+    "description": "...",
+    "model": "gemma-4-e4b-it@latest",
+    "bytes": 0,
+    "minRamGb": 12,
+    "tasks": ["llm_chat", "llm_prompt_lab", "llm_agent_chat", "llm_ask_image", "llm_ask_audio"],
+    "capabilities": ["text", "image", "audio", "tools", "thinking"],
+    "defaults": {"topK": 64, "topP": 0.95, "temperature": 1.0, "maxTokens": 4000,
+                 "maxContext": 32000, "devices": ["gpu", "cpu"]},
+    "license": {"id": "gemma", "url": "https://ai.google.dev/gemma/terms", "mustAccept": true},
+    "origin": {"repo": "google/gemma-4-E4B-it", "revision": "..."}
+  }]
+}
+```
+
+Task ids are Google AI Edge Gallery's (`llm_chat`, `llm_prompt_lab`, `llm_agent_chat`,
+`llm_ask_image`, `llm_ask_audio`, `llm_tiny_garden`, `llm_mobile_actions`, `smart_album`,
+`video_moment_finder`, `decision_lab`, `mp_scrapbook`, `tts`, `asr`), so features map one to one.
+
+`DeviceFit.check(entry, deviceRamBytes)` says whether an entry fits a device and why not.
