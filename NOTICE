@@ -1,0 +1,15 @@
+cavs-kmp
+Copyright 2026 BitLake Lab
+
+This product includes software developed by BitLake Lab.
+
+The Kotlin and Gradle sources in this repository are licensed under the
+Apache License, Version 2.0 (see LICENSE).
+
+The CAVS Mesh runtime binaries (libmesh_ffi.so, libmesh_ffi.dylib,
+mesh_ffi.dll, libmesh_ffi.a) that the published artifacts carry, and the
+natives bundles attached to this repository's releases, are not covered by
+the Apache License. Their terms are in LICENSE-BINARIES.md.
+
+The Gradle wrapper (gradlew, gradlew.bat, gradle/wrapper/) is part of Gradle,
+Copyright the original authors, licensed under the Apache License, Version 2.0.

@@ -1,0 +1,67 @@
+name: Bug report
+description: Something in the SDK does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please do not report security problems here: see SECURITY.md.
+        Never paste tokens, keys or private URLs.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: The smallest code or steps that show it.
+      render: kotlin
+    validations:
+      required: true
+  - type: input
+    id: sdk
+    attributes:
+      label: SDK version
+      description: "`SDK_VERSION`, e.g. 0.1.8"
+    validations:
+      required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: Runtime version
+      description: "`CavsMesh.runtimeVersion`"
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      multiple: true
+      options:
+        - Android (device)
+        - Android (emulator)
+        - iOS (device)
+        - iOS (simulator)
+        - Desktop JVM (macOS)
+        - Desktop JVM (Linux)
+        - Desktop JVM (Windows)
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device, OS version and accelerator
+      description: "e.g. Pixel 9, Android 16, GPU (vulkan); `deviceInfo()` helps"
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      description: "The model reference you ensured, e.g. gemma-3-270m-it@v1"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error and logs
+      description: "The `CavsMeshException` code and message, a stack trace, logcat lines tagged `cavs-mesh`."
+      render: text

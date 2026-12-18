@@ -2,15 +2,15 @@
 
 This document is the contract between three pieces of work that move in parallel:
 
-- **cavs-mesh** (`orelvis15/cavs-mesh`): the runtime. Its C ABI (`crates/mesh-ffi`,
-  header `cavs_mesh.h`) grows the *apps API* below.
+- **The CAVS Mesh runtime** (closed source, shipped to this SDK as prebuilt binaries): its C
+  ABI, header `cavs_mesh.h`, grows the *apps API* below.
 - **cavs-kmp** (this repo): Kotlin Multiplatform SDK over that C ABI for Android, iOS and
   desktop JVM, plus the model catalog.
-- **iagallery** (`orelvis15/iagallery`): a Compose Multiplatform app built only on this SDK.
+- **IA Gallery**: BitLake Lab's Compose Multiplatform app, built only on this SDK.
 
 Change this file first (in a PR) when the contract has to change.
 
-## 1. C ABI (cavs-mesh `mesh-ffi`), JSON at the boundary
+## 1. C ABI (`cavs_mesh.h`), JSON at the boundary
 
 Everything already in `cavs_mesh.h` stays as it is. Every new function follows the same
 rules: UTF-8 JSON in and out, `NULL` plus a JSON error in `*err` on failure, every returned
@@ -59,7 +59,7 @@ char *cavs_mesh_session_reset(CavsMesh *mesh, const char *session, char **err);
 char *cavs_mesh_device_info(CavsMesh *mesh, char **err);
 ```
 
-### Speech, segmentation and image embeddings (track E)
+### Speech, segmentation and image embeddings
 
 ```c
 /* Speech to text (Parakeet TDT v3, 25 European languages). request: {"audio": {"data":

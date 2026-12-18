@@ -1,0 +1,58 @@
+# Compatibility
+
+Each SDK version ships one build of the CAVS Mesh runtime, pinned by commit in
+[natives/MESH_COMMIT](../natives/MESH_COMMIT). `CavsMesh.runtimeVersion` reports the runtime's
+version at run time; `SDK_VERSION` the SDK's.
+
+## SDK and runtime
+
+| SDK | runtime commit | runtime version | published | notes |
+|---|---|---|---|---|
+| 0.1.7 | `838b588` | 0.6.0 | yes | Android GPU failures fail the call instead of aborting |
+| 0.1.6 | `2ffd0bd` | 0.6.0 | yes | lower memory on Apple GPUs |
+| 0.1.5 | `119545f` | 0.6.0 | yes | Pocket TTS, Phonon |
+| 0.1.4 | `e42fb4c` | 0.6.0 | no | Gemma 3n |
+| 0.1.3 | `ede93fa` | 0.6.0 | yes | includes 0.1.2 |
+| 0.1.2 | `858e517` | 0.6.0 | no | speech, segmentation |
+| 0.1.1 | `b193f57` | 0.6.0 | yes | images and sound in chat |
+| 0.1.0 | `650b48c` | 0.6.0 | yes | first version |
+
+The runtime's binaries for a version are attached to its GitHub Release from 0.1.7 on
+(`scripts/fetch-natives.sh --version <version>`); the published artifacts of every version carry
+them inside.
+
+## Platforms
+
+Every version so far supports the same platforms:
+
+| platform | Kotlin target | runtime binary | accelerators |
+|---|---|---|---|
+| Android `arm64-v8a` | `androidTarget` | `libmesh_ffi.so` in the AAR | CPU, GPU (Vulkan or OpenGL ES) |
+| Android `x86_64` (emulators on Intel hosts) | `androidTarget` | `libmesh_ffi.so` in the AAR | CPU, GPU (Vulkan or OpenGL ES) |
+| iOS devices | `iosArm64` | static library in the klib | CPU, GPU (Metal) |
+| iOS simulator on Apple silicon | `iosSimulatorArm64` | static library in the klib | CPU, GPU (Metal) |
+| macOS on Apple silicon | `jvm` | `natives/darwin-aarch64/` in the jar | CPU, GPU (Metal) |
+| Linux x86-64 (glibc 2.28 or later) | `jvm` | `natives/linux-x86_64/` in the jar | CPU; GPU built in, not yet tested |
+| Windows x86-64 | `jvm` | `natives/windows-x86_64/` in the jar | CPU; GPU built in, not yet tested |
+
+The Linux and Windows libraries are built by cross-compilation and are tested less than the
+others. Not supported: 32-bit Android ABIs, Intel Macs (`darwin-x86_64`), Linux on ARM
+(`linux-aarch64`), the iOS simulator on Intel Macs, watchOS, tvOS, JavaScript and WebAssembly.
+`scripts/build-natives.sh` places `darwin-x86_64` and `linux-aarch64` libraries when the
+runtime's build produces them, but no release carries them yet.
+
+## Toolchain
+
+| | SDK 0.1.x |
+|---|---|
+| Kotlin (to consume the SDK) | 2.4 or later |
+| Android `minSdk` | 24 |
+| Android `compileSdk` the SDK is built with | 37 |
+| JVM bytecode | Java 11 |
+| JDK to run the desktop runtime | 11 or later |
+| iOS deployment target | the Kotlin/Native default for the Kotlin version you use |
+| Gradle (to build this repository) | the wrapper's version |
+| JDK (to build this repository) | 21 |
+
+Apps use the same `kotlinx-coroutines` major version (1.x). The `models` module brings Ktor 3
+and `kotlinx-serialization` 1.x.
