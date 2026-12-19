@@ -332,6 +332,15 @@ internal object Codec {
 
     fun bytesFreed(text: String): Long = obj(text).long("bytes_freed")
 
+    /** `{"key", "bytes", "text"}` (UTF-8) or `{"key", "bytes", "data": base64}`. */
+    @OptIn(ExperimentalEncodingApi::class)
+    fun fileBytes(text: String): ByteArray {
+        val o = obj(text)
+        o.str("text")?.let { return it.encodeToByteArray() }
+        val data = o.str("data") ?: throw CavsMeshException("MESH-E-INTERNAL", "a file without its contents")
+        return Base64.decode(data)
+    }
+
     fun deviceInfo(text: String): DeviceInfo {
         val o = obj(text)
         val cpu = o["cpu"]?.objOrNull()

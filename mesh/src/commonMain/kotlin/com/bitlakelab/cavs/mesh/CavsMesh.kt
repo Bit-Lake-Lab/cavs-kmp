@@ -81,6 +81,17 @@ class CavsMesh private constructor(private val native: NativeMesh) : AutoCloseab
     suspend fun catalog(): List<RemoteModel> = Codec.catalog(io { catalog() })
 
     /**
+     * The source's file object [key] (a file published beside the models, such as an app's
+     * own catalog, `cavchat/catalog.json`), read from the source now: a server, a static
+     * export or a path. Nothing is kept, so with no network it fails
+     * ([CavsMeshException]), as it does for a key the source does not have.
+     */
+    suspend fun readFile(key: String): ByteArray = Codec.fileBytes(io { readFile(key) })
+
+    /** [readFile] as UTF-8 text. */
+    suspend fun readTextFile(key: String): String = readFile(key).decodeToString()
+
+    /**
      * Make [model] (`name` for its newest version, or `name@vN` for exactly that one) ready on
      * the device: pulled (only what is missing), verified, materialized and loaded. Emits
      * [EnsureEvent.Progress] along the way and [EnsureEvent.Ready] last. With no network, the

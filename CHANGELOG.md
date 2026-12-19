@@ -6,8 +6,28 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.9] - 2026-12-19
+
+Runtime `cf1ce56` (0.7.0).
+
+### Added
+
+- `CavsMesh.readFile(key)` and `readTextFile(key)`: a file object of the source (a file published
+  beside the models, such as an app's own catalog), read from the source now — a server, a static
+  export or a path. Nothing is kept, so it fails with no network.
+- A model source may be the URL of a static export of a repository (`cavsdb export-static`, plain
+  files on any web host or object store), read as a server is: the same pull of only what is
+  missing, the same checks and requirements.
+- Tests: `CAVS_KMP_TEST_FILE` names a file object for the scenarios to read.
+
 ### Fixed
 
+- The GPU on macOS in a packaged desktop app: a JVM launcher built with an SDK older than Metal 4's
+  made every GPU call fail (`Failed to generate the backend-specific code`); the runtime now leaves
+  out only the kernels that need Metal 4 there.
+- Two models that share tensors pulled at the same time into one data directory no longer fail,
+  and a removal no longer takes what a pull under way has fetched.
+- Gemma 4's tool calls written without their opening marker are read as calls.
 - Tests: the scenarios pull a separate text embedder (`CAVS_KMP_TEST_EMBED`) before embedding with it.
 
 ## [0.1.8] - 2026-12-18
@@ -149,7 +169,8 @@ Runtime `650b48c` (runtime version 0.6.0).
 - `com.bitlakelab.cavs:models`: `ModelCatalog`, `CatalogClient`, `DeviceFit`.
 - Published to GitHub Packages and `mavenLocal`.
 
-[Unreleased]: https://github.com/orelvis15/cavs-kmp/compare/v0.1.8...HEAD
+[Unreleased]: https://github.com/orelvis15/cavs-kmp/compare/v0.1.9...HEAD
+[0.1.9]: https://github.com/orelvis15/cavs-kmp/compare/v0.1.8...v0.1.9
 [0.1.8]: https://github.com/orelvis15/cavs-kmp/compare/v0.1.7...v0.1.8
 [0.1.7]: https://github.com/orelvis15/cavs-kmp/releases/tag/v0.1.7
 [0.1.6]: https://github.com/orelvis15/cavs-kmp/compare/da62433...432d615

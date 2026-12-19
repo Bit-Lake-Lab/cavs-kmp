@@ -8,6 +8,7 @@ version at run time; `SDK_VERSION` the SDK's.
 
 | SDK | runtime commit | runtime version | published | notes |
 |---|---|---|---|---|
+| 0.1.9 | `cf1ce56` | 0.7.0 | yes | `readFile`, static exports, the GPU in packaged desktop apps |
 | 0.1.8 | `838b588` | 0.6.0 | yes | the `compose` module, the sample, documentation |
 | 0.1.7 | `838b588` | 0.6.0 | yes | Android GPU failures fail the call instead of aborting |
 | 0.1.6 | `2ffd0bd` | 0.6.0 | yes | lower memory on Apple GPUs |

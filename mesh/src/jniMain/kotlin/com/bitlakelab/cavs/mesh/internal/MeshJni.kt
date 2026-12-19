@@ -16,6 +16,7 @@ internal object MeshJni {
     @JvmStatic external fun nativeClose(handle: Long)
     @JvmStatic external fun nativeEnsureProgress(handle: Long, model: String, options: String, listener: NativeCallback?): String
     @JvmStatic external fun nativeCatalog(handle: Long): String
+    @JvmStatic external fun nativeReadFile(handle: Long, key: String): String
     @JvmStatic external fun nativeInstalled(handle: Long): String
     @JvmStatic external fun nativeRemove(handle: Long, model: String): String
     @JvmStatic external fun nativeUnload(handle: Long, model: String): String

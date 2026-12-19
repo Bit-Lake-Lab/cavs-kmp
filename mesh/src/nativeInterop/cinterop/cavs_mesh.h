@@ -79,6 +79,13 @@ char *cavs_mesh_ensure_progress(CavsMesh *mesh, const char *model, const char *o
  *                 "labels": {"family": "...", "quantization": "...", ...}}]} */
 char *cavs_mesh_catalog(CavsMesh *mesh, char **err);
 
+/* The source's file object `key` (its `files` namespace: a catalog an app reads beside
+ * the models), read from the source now (a server, a static export or a path);
+ * nothing is kept, so with no network it fails:
+ * -> {"key": "...", "bytes": N, "text": "..."}      (UTF-8)
+ *    {"key": "...", "bytes": N, "data": "<base64>"} (anything else) */
+char *cavs_mesh_read_file(CavsMesh *mesh, const char *key, char **err);
+
 /* What the device holds:
  * -> {"models": [{"model": "name@vN", "name": "...", "manifest_id": "...",
  *                 "bytes_on_disk": N, "loaded": bool, "requested": ["name@latest", ...]}],

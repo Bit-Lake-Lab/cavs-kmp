@@ -28,6 +28,7 @@ internal class JniNativeMesh(private var handle: Long) : NativeMesh {
         }
 
     override fun catalog(): String = jni("catalog") { MeshJni.nativeCatalog(handle) }
+    override fun readFile(key: String): String = jni("read_file") { MeshJni.nativeReadFile(handle, key) }
     override fun installed(): String = jni("installed") { MeshJni.nativeInstalled(handle) }
     override fun remove(model: String): String = jni("remove") { MeshJni.nativeRemove(handle, model) }
     override fun unload(model: String): String = jni("unload") { MeshJni.nativeUnload(handle, model) }
