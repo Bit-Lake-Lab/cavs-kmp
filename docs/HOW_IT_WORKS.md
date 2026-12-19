@@ -34,7 +34,13 @@ own design is not part of this repository and is not described here.
 - the base URL of a CAVS DB server that serves one repository (`http://127.0.0.1:8787` for a
   server on the same machine);
 - `https://host/r/<repo>` for one repository on a server that hosts several;
+- the URL of a static export of a repository (`cavsdb export-static`: plain files on any web host
+  or object store, from 0.1.9), read as a server is — the same pull of only what is missing, the
+  same checks;
 - a directory holding a repository (desktop).
+
+`CavsMesh.readFile(key)` reads a file the source publishes beside its models (an app's own
+catalog, for instance), from the source each time.
 
 `MeshConfig.token` is sent as a bearer token when the source asks for one.
 

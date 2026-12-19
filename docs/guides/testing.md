@@ -53,13 +53,14 @@ instrumentation arguments (Android), and are skipped without it:
 
 | Variable | What |
 | --- | --- |
-| `CAVS_KMP_TEST_SOURCE` | the model source: a server's URL (`http://127.0.0.1:8791`, or `…/r/<repo>`), or a local path |
+| `CAVS_KMP_TEST_SOURCE` | the model source: a server's URL (`http://127.0.0.1:8791`, or `…/r/<repo>`), the URL of a static export, or a local path |
 | `CAVS_KMP_TEST_TOKEN` | a token that can read it |
 | `CAVS_KMP_TEST_REQUIRES` | a requirement on what is pulled: `signed-by <hex key>` |
 | `CAVS_KMP_TEST_MODEL` | a small chat model (`smollm2-135m-instruct@v1`) |
 | `CAVS_KMP_TEST_GEMMA3` | Gemma 3 270M (`gemma-3-270m-it@v1`), chatted with as well |
 | `CAVS_KMP_TEST_FUNCTIONGEMMA` | FunctionGemma 270M (`functiongemma-270m-it@v1`), for tool calls |
 | `CAVS_KMP_TEST_EMBED` | a model to embed with (the chat model when unset) |
+| `CAVS_KMP_TEST_FILE` | a file object of the source to read with `readFile` (`cavchat/catalog.json`) |
 | `CAVS_KMP_TEST_GEMMA4` | Gemma 4 E2B imported with its vision and audio parts (`gemma-4-e2b-it@v1`), for the media tests; they print the process's memory as the model loads and reads |
 | `CAVS_KMP_TEST_IMAGE`, `CAVS_KMP_TEST_AUDIO` | other files for them (default: `mesh/src/commonTest/resources/media`, which the Android test APK carries as assets) |
 | `CAVS_KMP_TEST_SEGMENT` | an interactive segmenter (`magic-touch@v1`) |

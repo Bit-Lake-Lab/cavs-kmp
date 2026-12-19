@@ -38,6 +38,7 @@ class MeshDeviceTest {
         val model = setup.model!!
         CavsMesh.open(setup.config()).use { mesh ->
             MeshScenarios.catalog(mesh, model)
+            MeshScenarios.files(mesh, setup.file)
             MeshScenarios.ensureCancel(mesh, model)
             MeshScenarios.core(mesh, model)
             MeshScenarios.footprint(mesh, model) { dirSize(dir) }

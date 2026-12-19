@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.toList
  * - CAVS_KMP_TEST_GEMMA4: Gemma 4 E2B imported with its vision and audio towers, for
  *   [MeshScenarios.media]; CAVS_KMP_TEST_IMAGE and CAVS_KMP_TEST_AUDIO: the PNG and the WAV
  *   it is asked about (src/commonTest/resources/media by default)
+ * - CAVS_KMP_TEST_FILE: a file object of the repository to read (`cavchat/catalog.json`)
  */
 class TestSetup(
     val dataDir: String,
@@ -36,6 +37,7 @@ class TestSetup(
     val gemma4: String? = null,
     val image: String? = null,
     val audio: String? = null,
+    val file: String? = null,
 ) {
     val ready: Boolean get() = !source.isNullOrBlank() && !model.isNullOrBlank()
 
@@ -55,6 +57,7 @@ class TestSetup(
             gemma4 = env("CAVS_KMP_TEST_GEMMA4")?.takeIf { it.isNotBlank() },
             image = env("CAVS_KMP_TEST_IMAGE")?.takeIf { it.isNotBlank() },
             audio = env("CAVS_KMP_TEST_AUDIO")?.takeIf { it.isNotBlank() },
+            file = env("CAVS_KMP_TEST_FILE")?.takeIf { it.isNotBlank() },
         )
     }
 }
@@ -129,6 +132,20 @@ object MeshScenarios {
         val list = mesh.catalog()
         println("catalog: ${list.map { it.reference }}")
         assertTrue(list.any { it.name == model.substringBefore('@') }, "$list")
+    }
+
+    /** A file object of the source ([key], when there is one), read now; a key it lacks fails. */
+    suspend fun files(mesh: CavsMesh, key: String?) {
+        if (key != null) {
+            val text = mesh.readTextFile(key)
+            println("file $key: ${text.length} characters: ${text.take(80)}")
+            assertTrue(text.isNotBlank())
+            assertTrue(mesh.readFile(key).contentEquals(text.encodeToByteArray()))
+        }
+        val e = assertFailsWith<CavsMeshException> {
+            mesh.readFile("no/such/file-${kotlin.random.Random.nextLong().toULong()}.json")
+        }
+        assertTrue(e.code.startsWith("MESH-E-"), e.code)
     }
 
     /** Leaving an ensure part-way stops it; the next one finishes. */
@@ -299,6 +316,7 @@ object MeshScenarios {
         val model = setup.model!!
         CavsMesh.open(setup.config()).use { mesh ->
             catalog(mesh, model)
+            files(mesh, setup.file)
             ensureCancel(mesh, model)
             core(mesh, model)
             footprint(mesh, model, dirSize)
