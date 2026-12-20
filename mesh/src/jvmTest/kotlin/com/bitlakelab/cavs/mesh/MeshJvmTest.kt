@@ -30,6 +30,14 @@ class MeshJvmTest {
     }
 
     @Test
+    fun catalogModels() = runBlocking {
+        assumeTrue("needs CAVS_KMP_TEST_CATALOG and CAVS_KMP_TEST_CATALOG_MODEL", setup.catalogReady)
+        CavsMesh.open(setup.catalogConfig()).use { mesh ->
+            MeshScenarios.sources(mesh, setup.catalogModel!!)
+        }
+    }
+
+    @Test
     fun media() = runBlocking {
         val model = setup.gemma4
         assumeTrue("needs CAVS_KMP_TEST_SOURCE and CAVS_KMP_TEST_GEMMA4", setup.ready && model != null)

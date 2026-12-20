@@ -70,6 +70,17 @@ class MeshIosTest {
         }
     }
 
+    @Test
+    fun catalogModels() = runBlocking {
+        if (!setup.catalogReady) {
+            println("skipped: needs CAVS_KMP_TEST_CATALOG and CAVS_KMP_TEST_CATALOG_MODEL")
+            return@runBlocking
+        }
+        CavsMesh.open(setup.catalogConfig()).use { mesh ->
+            MeshScenarios.sources(mesh, setup.catalogModel!!)
+        }
+    }
+
     /**
      * An image and a sound on Gemma 4 (CAVS_KMP_TEST_GEMMA4). The simulator reads the Mac's
      * files: CAVS_KMP_TEST_IMAGE and CAVS_KMP_TEST_AUDIO, which mesh/build.gradle.kts points

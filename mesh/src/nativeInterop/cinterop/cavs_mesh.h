@@ -19,7 +19,12 @@ typedef struct CavsMesh CavsMesh;
 
 /* config: {"data_dir": "...", "source": "https://host/r/repo" | "/path",
  *          "cavs_token": "...", "requires": ["signed-by <hex>", ...],
- *          "gateway": "https://gw", "gateway_token": "..."} */
+ *          "gateway": "https://gw", "gateway_token": "...",
+ *          "catalog": "https://cavchat-api.bitlakelab.com/v1/models/catalog"}
+ * With "catalog" (a catalog v5: a URL, a file:// URL or a path, signed by the hub key
+ * built in), a model the catalog lists is named by its id: cavs_mesh_ensure* download
+ * it from its publisher (Ollama, Hugging Face), check it, convert it into the cache and
+ * load it under that id. */
 CavsMesh *cavs_mesh_open(const char *config, char **err);
 
 /* -> {"model": "name@vN", "manifest_id": "...", "bytes_fetched": N, "offline": bool,
@@ -62,7 +67,12 @@ char *cavs_mesh_chat_or_escalate(CavsMesh *mesh, const char *local, const char *
 
 /* Events while a model is made ready: {"model": "...", "phase": "resolve" | "fetch" |
  * "verify" | "materialize" | "load", "done": N, "total": N} (bytes while fetching and
- * materializing, steps otherwise; a total of 0 is unknown). Called on the calling
+ * materializing, steps otherwise; a total of 0 is unknown). A catalog v5 model's
+ * phases are "resolve", "download" (bytes), "verify", "convert", "check", "cleanup" and
+ * "load". Its errors carry the contract's codes (MESH-E-NO-SPACE, MESH-E-DIGEST,
+ * MESH-E-SOURCE-GONE, MESH-E-SOURCE-UNREACHABLE, MESH-E-CONVERT-MISMATCH,
+ * MESH-E-ENGINE-TOO-OLD, MESH-E-FORMAT-NEWER, MESH-E-CATALOG-SIGNATURE,
+ * MESH-E-CATALOG-ROLLBACK, MESH-E-UNSUPPORTED) at the start of the message. Called on the calling
  * thread; return 0 to stop: the call then fails with code MESH-E-CANCELLED, and what
  * was fetched stays for the next time. */
 typedef int (*cavs_mesh_on_event)(const char *json, void *user);
@@ -78,6 +88,18 @@ char *cavs_mesh_ensure_progress(CavsMesh *mesh, const char *model, const char *o
  *                 "bytes": N, "format": "gguf" | "hf" | "onnx" | "other",
  *                 "labels": {"family": "...", "quantization": "...", ...}}]} */
 char *cavs_mesh_catalog(CavsMesh *mesh, char **err);
+
+/* The catalog v5 set as "catalog" in the config, verified against the hub key: the
+ * backend's payload ({"version": 5, "serial", "importer_latest", "models": [...]}) with
+ * each model's "installed", "installed_version" (an integer), "update_available",
+ * "retired" and "publisher" ("ollama" | "hf" | "cavsdb"), and "offline" (the copy kept
+ * before: the catalog could not be reached, or what it served was refused) and
+ * "importer" beside "models". */
+char *cavs_mesh_sources_catalog(CavsMesh *mesh, char **err);
+
+/* The licence text of the catalog model `id` as its source publishes it, fetched once
+ * and kept: -> {"id": "...", "text": "..." | null}. */
+char *cavs_mesh_license(CavsMesh *mesh, const char *id, char **err);
 
 /* The source's file object `key` (its `files` namespace: a catalog an app reads beside
  * the models), read from the source now (a server, a static export or a path);

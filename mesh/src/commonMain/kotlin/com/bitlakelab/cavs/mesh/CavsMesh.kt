@@ -81,6 +81,21 @@ class CavsMesh private constructor(private val native: NativeMesh) : AutoCloseab
     suspend fun catalog(): List<RemoteModel> = Codec.catalog(io { catalog() })
 
     /**
+     * The backend's model catalog ([MeshConfig.catalog]), verified against the hub key, with
+     * what is installed here, the versions and the updates. With no network (or a catalog
+     * refused: a bad signature, an older serial) the copy kept on the device, `offline`.
+     * Fails ([CavsMeshException]) when no catalog is set, or none was ever fetched.
+     */
+    suspend fun sourcesCatalog(): SourcesCatalog = Codec.sourcesCatalog(io { sourcesCatalog() })
+
+    /**
+     * The licence text of the catalog model [id] as its publisher ships it (Ollama's licence
+     * layer, a Hugging Face repository's file), to show before installing; fetched once and
+     * kept. `null` when the publisher has none (the catalog's `license` names it).
+     */
+    suspend fun licenseText(id: String): String? = Codec.licenseText(io { license(id) })
+
+    /**
      * The source's file object [key] (a file published beside the models, such as an app's
      * own catalog, `cavchat/catalog.json`), read from the source now: a server, a static
      * export or a path. Nothing is kept, so with no network it fails
@@ -98,6 +113,13 @@ class CavsMesh private constructor(private val native: NativeMesh) : AutoCloseab
      * last version verified here is served (`offline`). The other calls ([chat], [embed]…)
      * find the model by this same reference, not by the `name@vN` that [EnsureEvent.Ready]
      * reports.
+     *
+     * With a [MeshConfig.catalog], a catalog model's id installs it from its publisher (once:
+     * a model already here downloads nothing), updates it when the catalog has a newer
+     * version (the version before is removed) and loads it under the id. Failures carry the
+     * contract's codes ([CavsMeshException.code]): `MESH-E-NO-SPACE`, `MESH-E-DIGEST`,
+     * `MESH-E-SOURCE-GONE`, `MESH-E-SOURCE-UNREACHABLE`, `MESH-E-UNSUPPORTED`,
+     * `MESH-E-ENGINE-TOO-OLD`, `MESH-E-CONVERT-MISMATCH`, `MESH-E-FORMAT-NEWER`…
      */
     fun ensure(model: String, options: EnsureOptions = EnsureOptions()): Flow<EnsureEvent> = channelFlow {
         val scope: CoroutineScope = this
