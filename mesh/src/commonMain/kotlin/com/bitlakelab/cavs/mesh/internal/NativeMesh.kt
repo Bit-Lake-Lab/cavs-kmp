@@ -11,6 +11,8 @@ internal interface NativeMesh {
     fun close()
     fun ensureProgress(model: String, options: String, onEvent: ((String) -> Boolean)?): String
     fun catalog(): String
+    fun sourcesCatalog(): String
+    fun license(id: String): String
     fun readFile(key: String): String
     fun installed(): String
     fun remove(model: String): String

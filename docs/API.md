@@ -140,6 +140,8 @@ class CavsMesh : AutoCloseable {
         val runtimeVersion: String
     }
     suspend fun catalog(): List<RemoteModel>
+    suspend fun sourcesCatalog(): SourcesCatalog     // the backend's catalog v5 (MeshConfig.catalog)
+    suspend fun licenseText(id: String): String?     // a catalog model's licence, as its publisher ships it
     suspend fun readFile(key: String): ByteArray     // a file object of the source, read now
     suspend fun readTextFile(key: String): String     // the same, as UTF-8
     fun ensure(model: String, options: EnsureOptions = EnsureOptions()): Flow<EnsureEvent>
@@ -162,7 +164,16 @@ class CavsMesh : AutoCloseable {
 }
 
 data class MeshConfig(val dataDir: String, val source: String, val token: String? = null,
-                      val requires: List<String> = emptyList())
+                      val requires: List<String> = emptyList(),
+                      val catalog: String? = null)   // a catalog v5's URL: ensure() takes its ids
+data class SourcesCatalog(val serial: Long, val offline: Boolean, val importer: Int,
+                          val models: List<CatalogModel>, val json: String)
+data class CatalogModel(val id: String, val name: String, val kind: String, val version: Long,
+                        val installed: Boolean, val installedVersion: Long?,
+                        val updateAvailable: Boolean, val retired: Boolean,
+                        val publisher: String,   // ollama | hf | cavsdb
+                        val sizeBytes: Long, val importerMin: Int, val license: String?,
+                        val json: String)        // the entry as the catalog has it
 data class EnsureOptions(val engine: String = "native", val device: Device = Device.Auto,
                          val threads: Int? = null, val context: Int? = null,
                          val engineArgs: Map<String, String> = emptyMap())

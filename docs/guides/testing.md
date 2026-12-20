@@ -61,6 +61,7 @@ instrumentation arguments (Android), and are skipped without it:
 | `CAVS_KMP_TEST_FUNCTIONGEMMA` | FunctionGemma 270M (`functiongemma-270m-it@v1`), for tool calls |
 | `CAVS_KMP_TEST_EMBED` | a model to embed with (the chat model when unset) |
 | `CAVS_KMP_TEST_FILE` | a file object of the source to read with `readFile` (`cavchat/catalog.json`) |
+| `CAVS_KMP_TEST_CATALOG` | a catalog v5 signed with the hub key, a URL or a path (the backend's, or a test catalog); with `CAVS_KMP_TEST_CATALOG_MODEL`, a small model of it (`qwen3-0.6b-gguf`), the catalog scenario installs that model from its publisher, chats, removes it and installs it again (it downloads the model twice); on Android the catalog must be a URL the device reaches |
 | `CAVS_KMP_TEST_GEMMA4` | Gemma 4 E2B imported with its vision and audio parts (`gemma-4-e2b-it@v1`), for the media tests; they print the process's memory as the model loads and reads |
 | `CAVS_KMP_TEST_IMAGE`, `CAVS_KMP_TEST_AUDIO` | other files for them (default: `mesh/src/commonTest/resources/media`, which the Android test APK carries as assets) |
 | `CAVS_KMP_TEST_SEGMENT` | an interactive segmenter (`magic-touch@v1`) |

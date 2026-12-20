@@ -1,5 +1,6 @@
 package com.bitlakelab.cavs.mesh.internal
 
+import com.bitlakelab.cavs.mesh.CatalogModel
 import com.bitlakelab.cavs.mesh.CavsMeshException
 import com.bitlakelab.cavs.mesh.ChatMessage
 import com.bitlakelab.cavs.mesh.ChatRequest
@@ -20,6 +21,7 @@ import com.bitlakelab.cavs.mesh.Point
 import com.bitlakelab.cavs.mesh.RemoteModel
 import com.bitlakelab.cavs.mesh.Role
 import com.bitlakelab.cavs.mesh.Segment
+import com.bitlakelab.cavs.mesh.SourcesCatalog
 import com.bitlakelab.cavs.mesh.Speech
 import com.bitlakelab.cavs.mesh.Stroke
 import com.bitlakelab.cavs.mesh.Timings
@@ -54,6 +56,7 @@ internal object Codec {
         put("source", c.source)
         c.token?.let { put("cavs_token", it) }
         if (c.requires.isNotEmpty()) put("requires", strings(c.requires))
+        c.catalog?.let { put("catalog", it) }
     }.toString()
 
     fun ensureOptions(o: EnsureOptions): String = buildJsonObject {
@@ -334,6 +337,37 @@ internal object Codec {
 
     /** `{"key", "bytes", "text"}` (UTF-8) or `{"key", "bytes", "data": base64}`. */
     @OptIn(ExperimentalEncodingApi::class)
+    fun sourcesCatalog(text: String): SourcesCatalog {
+        val o = obj(text)
+        return SourcesCatalog(
+            serial = o.long("serial"),
+            offline = o.bool("offline"),
+            importer = o.long("importer").toInt(),
+            models = o["models"]?.arrayOrNull()?.mapNotNull { e ->
+                val m = e.objOrNull() ?: return@mapNotNull null
+                CatalogModel(
+                    id = m.str("id") ?: return@mapNotNull null,
+                    name = m.str("name") ?: m.str("id") ?: "",
+                    kind = m.str("kind") ?: "",
+                    version = m.long("version"),
+                    installed = m.bool("installed"),
+                    installedVersion = (m["installed_version"] as? JsonPrimitive)?.longOrNull,
+                    updateAvailable = m.bool("update_available"),
+                    retired = m.bool("retired"),
+                    publisher = m.str("publisher") ?: "",
+                    sizeBytes = m.long("size_bytes"),
+                    importerMin = m.long("importer_min").toInt().coerceAtLeast(1),
+                    license = m.str("license"),
+                    json = m.toString(),
+                )
+            } ?: emptyList(),
+            json = text,
+        )
+    }
+
+    /** A licence answer's text: `null` when the source publishes none. */
+    fun licenseText(text: String): String? = obj(text).str("text")
+
     fun fileBytes(text: String): ByteArray {
         val o = obj(text)
         o.str("text")?.let { return it.encodeToByteArray() }

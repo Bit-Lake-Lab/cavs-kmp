@@ -6,6 +6,42 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.10] - 2026-12-20
+
+Runtime `8777fcd` (0.8.0).
+
+### Added
+
+- Models from the backend's catalog, downloaded from their publishers. `MeshConfig.catalog` is the
+  URL of the signed catalog v5 (cavchat-cloud `docs/SOURCES.md`). With it, `ensure(id)` takes a
+  catalog model's id:
+  - the runtime downloads the model from Ollama or Hugging Face, checks every file against the
+    digest the catalog pins, converts it on the device and deletes the download;
+  - the phases are `resolve`, `download`, `verify`, `convert`, `check`, `cleanup` and `load`;
+  - it loads the model under the id, and the other calls use that id;
+  - a model already here downloads nothing, and a newer catalog version is an update that
+    removes the version before;
+  - with no network, what is installed loads.
+
+  The catalog is checked against the hub key built into the runtime, and a catalog with an older
+  serial is refused. The copy kept on the device serves offline.
+- `CavsMesh.sourcesCatalog()`: the verified catalog (`SourcesCatalog`, `CatalogModel`) with what
+  is installed, the version installed, `updateAvailable`, `retired`, the publisher, and the
+  entry's JSON for every other field.
+- `CavsMesh.licenseText(id)`: a catalog model's licence as its publisher ships it, to show
+  before installing.
+- Failures carry the contract's codes in `CavsMeshException.code`: `MESH-E-NO-SPACE`,
+  `MESH-E-DIGEST`, `MESH-E-SOURCE-GONE`, `MESH-E-SOURCE-UNREACHABLE`, `MESH-E-UNSUPPORTED`,
+  `MESH-E-ENGINE-TOO-OLD`, `MESH-E-CONVERT-MISMATCH`, `MESH-E-FORMAT-NEWER`,
+  `MESH-E-CATALOG-SIGNATURE`, `MESH-E-CATALOG-ROLLBACK`.
+- Tests: `CAVS_KMP_TEST_CATALOG` and `CAVS_KMP_TEST_CATALOG_MODEL` run a catalog model through
+  install, chat, removal and reinstall on the JVM, the iOS simulator and Android.
+
+### Fixed
+
+- A model removed installs again, and an update keeps serving the tensors it shares with the
+  version before once that version is removed.
+
 ## [0.1.9] - 2026-12-19
 
 Runtime `cf1ce56` (0.7.0).

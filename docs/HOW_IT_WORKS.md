@@ -54,6 +54,28 @@ settings let the user point it at another one. Development builds point at a ser
 developer's machine (`http://127.0.0.1:8787`, or `http://10.0.2.2:8787` from the Android
 emulator). Nothing in the SDK is tied to a particular server.
 
+### Models from a catalog (from 0.1.10)
+
+`MeshConfig.catalog` names a signed model catalog (catalog v5): the list of models an app
+offers, and for each one where its publisher (Ollama, Hugging Face) serves its files, pinned by
+digest. The source then hosts no weights. The runtime checks the catalog against the hub key
+built into it and refuses one whose serial goes back; it keeps a copy, so the list and what is
+installed work offline.
+
+With a catalog, `ensure(id)` takes a catalog model's id. The runtime then:
+
+1. downloads the files from the publisher (a download stopped part way resumes);
+2. checks each file against its digest;
+3. converts the files into the device's store, the same format as a source's models;
+4. deletes the download;
+5. loads the model under the id.
+
+The phases are `resolve`, `download`, `verify`, `convert`, `check`, `cleanup` and `load`. A model
+already here downloads nothing. When the catalog has a newer version, `ensure` installs it and
+removes the one before. `sourcesCatalog()` lists the models with what is installed and the
+updates; `licenseText(id)` gives a model's licence before it is installed. Models the catalog
+does not list still come from `source`.
+
 ### Naming a model
 
 A model is named by a reference:

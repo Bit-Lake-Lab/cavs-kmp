@@ -24,6 +24,9 @@ import kotlinx.coroutines.flow.toList
  *   [MeshScenarios.media]; CAVS_KMP_TEST_IMAGE and CAVS_KMP_TEST_AUDIO: the PNG and the WAV
  *   it is asked about (src/commonTest/resources/media by default)
  * - CAVS_KMP_TEST_FILE: a file object of the repository to read (`cavchat/catalog.json`)
+ * - CAVS_KMP_TEST_CATALOG: a catalog v5 signed with the hub key (a URL or a path), and
+ *   CAVS_KMP_TEST_CATALOG_MODEL: a small model of it, for [MeshScenarios.sources]: installed
+ *   from its publisher, answered, removed and installed again
  */
 class TestSetup(
     val dataDir: String,
@@ -38,8 +41,17 @@ class TestSetup(
     val image: String? = null,
     val audio: String? = null,
     val file: String? = null,
+    val catalog: String? = null,
+    val catalogModel: String? = null,
 ) {
     val ready: Boolean get() = !source.isNullOrBlank() && !model.isNullOrBlank()
+
+    /** A signed catalog and one of its models: [MeshScenarios.sources] runs. */
+    val catalogReady: Boolean get() = !catalog.isNullOrBlank() && !catalogModel.isNullOrBlank()
+
+    /** The runtime with the catalog; models not in it come from the source, if one is set. */
+    fun catalogConfig(dir: String = dataDir) =
+        MeshConfig(dir, source?.takeIf { it.isNotBlank() } ?: "https://cavchat-models.bitlakelab.com", catalog = catalog)
 
     fun config(dir: String = dataDir) =
         MeshConfig(dir, source!!, token?.takeIf { it.isNotBlank() }, listOfNotNull(requires?.takeIf { it.isNotBlank() }))
@@ -58,6 +70,8 @@ class TestSetup(
             image = env("CAVS_KMP_TEST_IMAGE")?.takeIf { it.isNotBlank() },
             audio = env("CAVS_KMP_TEST_AUDIO")?.takeIf { it.isNotBlank() },
             file = env("CAVS_KMP_TEST_FILE")?.takeIf { it.isNotBlank() },
+            catalog = env("CAVS_KMP_TEST_CATALOG")?.takeIf { it.isNotBlank() },
+            catalogModel = env("CAVS_KMP_TEST_CATALOG_MODEL")?.takeIf { it.isNotBlank() },
         )
     }
 }
@@ -301,6 +315,53 @@ object MeshScenarios {
         println("remove: $freed bytes")
         assertTrue(freed > 0)
         assertFalse(mesh.installed().any { it.model.startsWith("$name@") })
+    }
+
+    /**
+     * A catalog model by its id: listed with what is installed, its licence, installed from
+     * its publisher through every phase, answered, made ready again without a download,
+     * removed, and installed again.
+     */
+    suspend fun sources(mesh: CavsMesh, id: String) {
+        val before = mesh.sourcesCatalog()
+        println("catalog: serial ${before.serial}, ${before.models.size} models, importer ${before.importer}, offline ${before.offline}")
+        val entry = before.models.firstOrNull { it.id == id }
+        assertNotNull(entry, "$id in the catalog")
+        assertFalse(entry.installed, "$id is not installed yet")
+        assertTrue(entry.publisher in setOf("ollama", "hf", "cavsdb"), entry.publisher)
+        println("licence of $id: ${mesh.licenseText(id)?.length ?: 0} chars")
+
+        suspend fun install(): Pair<List<String>, EnsureEvent.Ready> {
+            val events = mesh.ensure(id).toList()
+            val ready = events.last()
+            assertTrue(ready is EnsureEvent.Ready, "the last event is Ready: $events")
+            val phases = events.filterIsInstance<EnsureEvent.Progress>().map { it.phase }.distinct()
+            return phases to ready
+        }
+        val (phases, ready) = install()
+        println("installed $id: $phases, ${ready.bytesFetched} bytes")
+        if (entry.publisher != "cavsdb") {
+            assertEquals(listOf("resolve", "download", "verify", "convert", "check", "cleanup", "load"), phases)
+        }
+        assertTrue(ready.bytesFetched > 0)
+        val answer = mesh.chat(id, question)
+        println("$id says: ${answer.text}")
+        assertTrue(answer.text.isNotBlank())
+        val listed = mesh.sourcesCatalog().models.first { it.id == id }
+        assertTrue(listed.installed && listed.installedVersion == listed.version, "$listed")
+        assertFalse(listed.updateAvailable)
+
+        // Here already: nothing downloaded.
+        val (_, again) = install()
+        assertEquals(0, again.bytesFetched)
+
+        // Removed, then installed again from its publisher.
+        assertTrue(mesh.remove(id) > 0)
+        assertFalse(mesh.sourcesCatalog().models.first { it.id == id }.installed)
+        val (_, back) = install()
+        assertTrue(back.bytesFetched > 0)
+        assertTrue(mesh.chat(id, question).text.isNotBlank())
+        mesh.remove(id)
     }
 
     /** An unknown model fails with the runtime's code, not a crash. */

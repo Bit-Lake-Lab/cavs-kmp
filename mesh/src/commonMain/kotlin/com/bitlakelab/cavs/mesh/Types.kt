@@ -13,12 +13,19 @@ package com.bitlakelab.cavs.mesh
  * @property token A bearer token for the source, when it asks for one.
  * @property requires Requirements every model must meet before it runs, checked on the device:
  *   `signed-by <hex public key>` accepts only models signed with that key.
+ * @property catalog The URL of the backend's signed model catalog (catalog v5, CavChat's
+ *   `https://cavchat-api.bitlakelab.com/v1/models/catalog`). With it, [CavsMesh.ensure] takes a
+ *   catalog model's id: the model is downloaded from its publisher (Ollama, Hugging Face),
+ *   checked against the digests the catalog pins, converted on the device and loaded under
+ *   that id. The catalog is checked against the hub key built into the runtime; a copy is kept
+ *   for offline use. `null` (the default): models come from [source] only.
  */
 data class MeshConfig(
     val dataDir: String,
     val source: String,
     val token: String? = null,
     val requires: List<String> = emptyList(),
+    val catalog: String? = null,
 )
 
 /** Where a model computes ([EnsureOptions.device]). */
@@ -62,8 +69,11 @@ sealed interface EnsureEvent {
      *
      * @property phase `resolve` (finding the version), `fetch` (downloading), `verify`
      *   (checking hashes and signatures), `materialize` (preparing the files the engine reads) or
-     *   `load` (into memory).
-     * @property done Bytes while fetching and materializing, steps otherwise.
+     *   `load` (into memory). A catalog model ([MeshConfig.catalog]) goes through `resolve`,
+     *   `download` (from its publisher), `verify` (every file against its digest), `convert`
+     *   (into the device's store), `check`, `cleanup` (the download deleted) and `load`; one
+     *   already here skips the download.
+     * @property done Bytes while downloading and converting, steps otherwise.
      * @property total The same unit as [done]; 0 when unknown.
      */
     data class Progress(val phase: String, val done: Long, val total: Long) : EnsureEvent
@@ -403,6 +413,55 @@ data class Stroke(val points: List<Point>, val brush: Brush = Brush.Positive)
  * @property coverage The share of pixels above one half.
  */
 class Mask(val width: Int, val height: Int, val alpha: ByteArray, val coverage: Float = 0f)
+
+/**
+ * The backend's model catalog ([CavsMesh.sourcesCatalog]), verified, with what is on this
+ * device.
+ *
+ * @property serial The catalog's serial: a catalog with a lower one is refused.
+ * @property offline True when the catalog could not be fetched now (or what was served was
+ *   refused) and the copy kept on the device is shown.
+ * @property importer The runtime's importer version: a model whose `importerMin` is higher
+ *   needs a newer app.
+ * @property json The catalog as the runtime returned it: every field of the contract
+ *   (cavchat-cloud `docs/SOURCES.md`), for an app that reads more than [models] holds.
+ */
+data class SourcesCatalog(
+    val serial: Long,
+    val offline: Boolean,
+    val importer: Int,
+    val models: List<CatalogModel>,
+    val json: String,
+)
+
+/**
+ * A model of the backend's catalog.
+ *
+ * @property id What [CavsMesh.ensure] takes, and what the other calls name it by.
+ * @property version The catalog's current version of it.
+ * @property installedVersion The version on this device, if any.
+ * @property updateAvailable A newer version than the one installed: [CavsMesh.ensure] updates.
+ * @property retired It can be removed, not installed.
+ * @property publisher Where its bytes come from: `ollama`, `hf` or `cavsdb`.
+ * @property sizeBytes Its size on the device once installed.
+ * @property importerMin The oldest importer whose conversion this version accepts.
+ * @property json The entry as the catalog has it (capabilities, licence, sampling…).
+ */
+data class CatalogModel(
+    val id: String,
+    val name: String,
+    val kind: String,
+    val version: Long,
+    val installed: Boolean,
+    val installedVersion: Long?,
+    val updateAvailable: Boolean,
+    val retired: Boolean,
+    val publisher: String,
+    val sizeBytes: Long,
+    val importerMin: Int,
+    val license: String?,
+    val json: String,
+)
 
 /**
  * A model the source offers ([CavsMesh.catalog]), at its latest version.

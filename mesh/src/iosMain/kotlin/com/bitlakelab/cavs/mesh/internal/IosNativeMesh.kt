@@ -13,11 +13,13 @@ import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_embed
 import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_ensure_progress
 import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_free_string
 import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_installed
+import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_license
 import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_open
 import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_read_file
 import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_remove
 import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_segment
 import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_session_reset
+import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_sources_catalog
 import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_speak
 import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_transcribe
 import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_unload
@@ -95,6 +97,8 @@ internal class IosNativeMesh(private var handle: CPointer<CavsMesh>?) : NativeMe
         }
 
     override fun catalog(): String = memScoped { call { cavs_mesh_catalog(h(), it.ptr) } }
+    override fun sourcesCatalog(): String = memScoped { call { cavs_mesh_sources_catalog(h(), it.ptr) } }
+    override fun license(id: String): String = memScoped { call { cavs_mesh_license(h(), id, it.ptr) } }
     override fun readFile(key: String): String = memScoped { call { cavs_mesh_read_file(h(), key, it.ptr) } }
     override fun installed(): String = memScoped { call { cavs_mesh_installed(h(), it.ptr) } }
     override fun remove(model: String): String = memScoped { call { cavs_mesh_remove(h(), model, it.ptr) } }

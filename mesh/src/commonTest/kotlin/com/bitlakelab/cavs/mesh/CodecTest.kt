@@ -183,4 +183,44 @@ class CodecTest {
         assertEquals("input_audio", input[1].jsonObject["type"]!!.jsonPrimitive.content)
         assertEquals("AQID", input[1].jsonObject["input_audio"]!!.jsonObject["data"]!!.jsonPrimitive.content)
     }
+
+    @Test
+    fun sourcesCatalogAndLicence() {
+        val withCatalog = parse(Codec.config(MeshConfig("/d", "/repo", catalog = "https://api/v1/models/catalog")))
+        assertEquals("https://api/v1/models/catalog", withCatalog["catalog"]!!.jsonPrimitive.content)
+        assertNull(parse(Codec.config(MeshConfig("/d", "/repo")))["catalog"])
+
+        val json = """{"version": 5, "serial": 7, "importer_latest": 1, "offline": true, "importer": 1,
+            "models": [
+              {"id": "qwen3-0.6b", "name": "Qwen3 0.6B", "kind": "chat", "version": 2,
+               "installed": true, "installed_version": 1, "update_available": true,
+               "retired": false, "publisher": "ollama", "size_bytes": 522640096,
+               "importer_min": 1, "license": "Apache-2.0", "capabilities": {"text": true}},
+              {"id": "old", "version": 1, "installed": false, "installed_version": null,
+               "retired": true, "publisher": "hf"},
+              {"name": "no id"}
+            ]}"""
+        val c = Codec.sourcesCatalog(json)
+        assertEquals(7, c.serial)
+        assertTrue(c.offline)
+        assertEquals(1, c.importer)
+        assertEquals(2, c.models.size)
+        val q = c.models[0]
+        assertEquals("qwen3-0.6b", q.id)
+        assertEquals(2, q.version)
+        assertEquals(1L, q.installedVersion)
+        assertTrue(q.installed && q.updateAvailable && !q.retired)
+        assertEquals("ollama", q.publisher)
+        assertEquals(522640096, q.sizeBytes)
+        assertEquals("Apache-2.0", q.license)
+        assertEquals(true, parse(q.json)["capabilities"]!!.jsonObject["text"]!!.jsonPrimitive.content.toBoolean())
+        val old = c.models[1]
+        assertNull(old.installedVersion)
+        assertTrue(old.retired)
+        assertEquals("old", old.name)
+        assertEquals(json, c.json)
+
+        assertEquals("MIT\n", Codec.licenseText("""{"id": "x", "text": "MIT\n"}"""))
+        assertNull(Codec.licenseText("""{"id": "x", "text": null}"""))
+    }
 }
