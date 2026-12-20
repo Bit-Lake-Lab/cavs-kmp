@@ -114,9 +114,11 @@ class CavsMesh private constructor(private val native: NativeMesh) : AutoCloseab
      * find the model by this same reference, not by the `name@vN` that [EnsureEvent.Ready]
      * reports.
      *
-     * With a [MeshConfig.catalog], a catalog model's id installs it from its publisher (once:
-     * a model already here downloads nothing), updates it when the catalog has a newer
-     * version (the version before is removed) and loads it under the id. Failures carry the
+     * With a [MeshConfig.catalog], a catalog model's id installs it from its publisher when it
+     * is not on the device, and loads it under the id. One already installed is loaded at the
+     * version installed, with nothing downloaded, even when the catalog has a newer version
+     * ([CatalogModel.updateAvailable]): [update] installs that. A model installed from a hub
+     * as `id@v1` counts as version 1 of the catalog model `id`. Failures carry the
      * contract's codes ([CavsMeshException.code]): `MESH-E-NO-SPACE`, `MESH-E-DIGEST`,
      * `MESH-E-SOURCE-GONE`, `MESH-E-SOURCE-UNREACHABLE`, `MESH-E-UNSUPPORTED`,
      * `MESH-E-ENGINE-TOO-OLD`, `MESH-E-CONVERT-MISMATCH`, `MESH-E-FORMAT-NEWER`…
@@ -143,6 +145,16 @@ class CavsMesh private constructor(private val native: NativeMesh) : AutoCloseab
         }
         send(Codec.ready(ready))
     }.buffer(Channel.UNLIMITED).flowOn(Dispatchers.IO)
+
+    /**
+     * [ensure] with [EnsureOptions.update]: a catalog model brought to the catalog's version,
+     * installed from its publisher when another version is here (by range from what the
+     * device already has, when the catalog offers an index), the version before removed, then
+     * loaded under its id. Nothing is downloaded when the version installed is the catalog's.
+     * For a CAVS DB reference, the same as [ensure].
+     */
+    fun update(model: String, options: EnsureOptions = EnsureOptions()): Flow<EnsureEvent> =
+        ensure(model, options.copy(update = true))
 
     /** The models on the device. */
     suspend fun installed(): List<InstalledModel> = Codec.installed(io { installed() })

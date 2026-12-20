@@ -53,6 +53,10 @@ enum class Device {
  * @property context The context length in positions (prompt plus answer); `null` for the model's own.
  * @property engineArgs Engine settings passed through as they are, e.g. `precision` (`fast`, the
  *   default, or `exact`) or `named_sessions` (how many chat sessions are kept, 4 by default).
+ * @property update For a catalog model ([MeshConfig.catalog]): install the catalog's version
+ *   when another is installed (an update; the version before is removed). Without it, a
+ *   catalog model already installed is loaded at the version installed and nothing is
+ *   downloaded. [CavsMesh.update] sets it.
  */
 data class EnsureOptions(
     val engine: String = "native",
@@ -60,6 +64,7 @@ data class EnsureOptions(
     val threads: Int? = null,
     val context: Int? = null,
     val engineArgs: Map<String, String> = emptyMap(),
+    val update: Boolean = false,
 )
 
 /** What [CavsMesh.ensure] reports while it makes a model ready: [Progress] events, then one [Ready]. */
@@ -488,16 +493,21 @@ data class RemoteModel(
 /**
  * A model on the device ([CavsMesh.installed]).
  *
+ * @property model A catalog model's id ([MeshConfig.catalog]); else `name@vN`.
  * @property manifestId Exactly which weights.
  * @property bytesOnDisk What it takes in [MeshConfig.dataDir].
  * @property loaded Whether it is in memory now.
+ * @property catalogVersion The catalog version installed, for a catalog model (one installed
+ *   from a hub as `id@v1` counts as version 1); `null` otherwise.
+ * @property reference The store's `name@vN` of a catalog model; `null` otherwise.
  */
 data class InstalledModel(
-    /** `name@vN`. */
     val model: String,
     val manifestId: String,
     val bytesOnDisk: Long,
     val loaded: Boolean,
+    val catalogVersion: Long? = null,
+    val reference: String? = null,
 )
 
 /**

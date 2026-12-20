@@ -33,6 +33,9 @@ class CodecTest {
         assertEquals(4, o["threads"]!!.jsonPrimitive.content.toInt())
         assertEquals(4096, o["context"]!!.jsonPrimitive.content.toInt())
         assertEquals("exact", o["engine_args"]!!.jsonObject["precision"]!!.jsonPrimitive.content)
+        assertNull(o["update"])
+        val u = parse(Codec.ensureOptions(EnsureOptions(update = true)))
+        assertEquals(true, u["update"]!!.jsonPrimitive.content.toBoolean())
     }
 
     @Test
@@ -125,6 +128,11 @@ class CodecTest {
         assertEquals("v3", numeric[0].version)
         val inst = Codec.installed("""{"models":[{"model":"g@v2","manifest_id":"ab","bytes_on_disk":100,"loaded":true}]}""")
         assertEquals(InstalledModel("g@v2", "ab", 100, true), inst[0])
+        val fromCatalog = Codec.installed(
+            """{"models":[{"model":"qwen3-0.6b","id":"qwen3-0.6b","version":2,"ref":"qwen3-0.6b@v3",
+               "manifest_id":"cd","bytes_on_disk":7,"loaded":false}]}""".trimIndent(),
+        )
+        assertEquals(InstalledModel("qwen3-0.6b", "cd", 7, false, catalogVersion = 2, reference = "qwen3-0.6b@v3"), fromCatalog[0])
         assertEquals(42, Codec.bytesFreed("""{"removed":true,"bytes_freed":42}"""))
         val d = Codec.deviceInfo("""{"version":"0.6.0","engines":["native","onnx"],"cpu":{"arch":"aarch64","cores":12,"features":["neon","dotprod"]},"gpus":[{"name":"Apple M5 Pro","backend":"metal","memory":0}],"memory":{"total":100,"available":50}}""")
         assertEquals(listOf("native", "onnx"), d.engines)
