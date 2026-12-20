@@ -24,14 +24,18 @@ typedef struct CavsMesh CavsMesh;
  * With "catalog" (a catalog v5: a URL, a file:// URL or a path, signed by the hub key
  * built in), a model the catalog lists is named by its id: cavs_mesh_ensure* download
  * it from its publisher (Ollama, Hugging Face), check it, convert it into the cache and
- * load it under that id. */
+ * load it under that id. One installed here is loaded at the version installed, even
+ * when the catalog has a later one; "update": true in the options installs that (the
+ * version before is removed). A model installed from a hub as "<id>@v1" counts as
+ * version 1 of the catalog model <id>. */
 CavsMesh *cavs_mesh_open(const char *config, char **err);
 
 /* -> {"model": "name@vN", "manifest_id": "...", "bytes_fetched": N, "offline": bool,
  *     "engine": "llama" | "candle" | "native" | "onnx" | "mock"} */
 char *cavs_mesh_ensure(CavsMesh *mesh, const char *model, char **err);
 
-/* options: {"engine": "native", "engine_args": {"adapters": "tone,legal", "threads": "4"}}
+/* options: {"engine": "native", "engine_args": {"adapters": "tone,legal", "threads": "4"},
+ *           "update": false}
  * The native engine computes a GGUF model from CAVS DB's tensors (shared by
  * content between models and versions) with those adapters beside it. */
 char *cavs_mesh_ensure_with(CavsMesh *mesh, const char *model, const char *options, char **err);
@@ -111,7 +115,9 @@ char *cavs_mesh_read_file(CavsMesh *mesh, const char *key, char **err);
 /* What the device holds:
  * -> {"models": [{"model": "name@vN", "name": "...", "manifest_id": "...",
  *                 "bytes_on_disk": N, "loaded": bool, "requested": ["name@latest", ...]}],
- *     "bytes_on_disk": N}      (the last: the whole cache) */
+ *     "bytes_on_disk": N}      (the last: the whole cache)
+ * A catalog model has "model" and "id" its catalog id, "version" its catalog version (an
+ * integer) and "ref" the store's reference. */
 char *cavs_mesh_installed(CavsMesh *mesh, char **err);
 
 /* Unload `model` (a reference ensured, name@vN or a name) and delete its local copy:

@@ -24,7 +24,8 @@ string freed with `cavs_mesh_free_string`.
 typedef int (*cavs_mesh_on_event)(const char *json, void *user);
 
 /* cavs_mesh_ensure_with plus events. options as for cavs_mesh_ensure_with, plus
- * "device": "cpu"|"gpu"|"auto", "threads": N, "context": N (positions). */
+ * "device": "cpu"|"gpu"|"auto", "threads": N, "context": N (positions), and
+ * "update": true to bring a catalog model to the catalog's version (runtime 0.8.1). */
 char *cavs_mesh_ensure_progress(CavsMesh *mesh, const char *model, const char *options,
                                 cavs_mesh_on_event on_event, void *user, char **err);
 
@@ -145,6 +146,7 @@ class CavsMesh : AutoCloseable {
     suspend fun readFile(key: String): ByteArray     // a file object of the source, read now
     suspend fun readTextFile(key: String): String     // the same, as UTF-8
     fun ensure(model: String, options: EnsureOptions = EnsureOptions()): Flow<EnsureEvent>
+    fun update(model: String, options: EnsureOptions = EnsureOptions()): Flow<EnsureEvent>  // a catalog model to the catalog's version
     suspend fun installed(): List<InstalledModel>
     suspend fun remove(model: String): Long           // bytes freed
     suspend fun unload(model: String)
@@ -176,7 +178,8 @@ data class CatalogModel(val id: String, val name: String, val kind: String, val 
                         val json: String)        // the entry as the catalog has it
 data class EnsureOptions(val engine: String = "native", val device: Device = Device.Auto,
                          val threads: Int? = null, val context: Int? = null,
-                         val engineArgs: Map<String, String> = emptyMap())
+                         val engineArgs: Map<String, String> = emptyMap(),
+                         val update: Boolean = false)   // a catalog model: install the catalog's version
 sealed interface EnsureEvent {
     data class Progress(val phase: String, val done: Long, val total: Long) : EnsureEvent
     data class Ready(val model: String, val manifestId: String, val bytesFetched: Long,
@@ -230,8 +233,10 @@ data class RemoteModel(val name: String, val version: String, val manifestId: St
                        val labels: Map<String, String> = emptyMap()) {
     val reference: String   // "name@vN"
 }
-data class InstalledModel(val model: String, val manifestId: String, val bytesOnDisk: Long,
-                          val loaded: Boolean)
+data class InstalledModel(val model: String,    // a catalog model's id, else name@vN
+                          val manifestId: String, val bytesOnDisk: Long, val loaded: Boolean,
+                          val catalogVersion: Long? = null,   // a catalog model's version installed
+                          val reference: String? = null)      // a catalog model's name@vN in the store
 data class DeviceInfo(val version: String, val engines: List<String>, val cpu: CpuInfo,
                       val gpus: List<GpuInfo>, val memory: MemoryInfo, val rawJson: String)
 data class CpuInfo(val arch: String, val cores: Int, val features: List<String>)

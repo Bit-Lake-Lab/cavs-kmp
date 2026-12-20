@@ -71,9 +71,16 @@ With a catalog, `ensure(id)` takes a catalog model's id. The runtime then:
 5. loads the model under the id.
 
 The phases are `resolve`, `download`, `verify`, `convert`, `check`, `cleanup` and `load`. A model
-already here downloads nothing. When the catalog has a newer version, `ensure` installs it and
-removes the one before. `sourcesCatalog()` lists the models with what is installed and the
-updates; `licenseText(id)` gives a model's licence before it is installed. Models the catalog
+already here downloads nothing.
+
+From 0.1.11, a model installed is loaded at the version installed, even when the catalog has a
+newer one. `update(id)` installs the newer one and removes the one before. When the catalog has
+the version's tensor index, only the tensors that changed are downloaded; the others are copied
+from the version installed. `installed()` lists a catalog model by its id, with
+`catalogVersion`. A model installed from a source as `<id>@v1` counts as version 1 of the
+catalog model `<id>`.
+
+`sourcesCatalog()` lists the models with what is installed and the updates; `licenseText(id)` gives a model's licence before it is installed. Models the catalog
 does not list still come from `source`.
 
 ### Naming a model

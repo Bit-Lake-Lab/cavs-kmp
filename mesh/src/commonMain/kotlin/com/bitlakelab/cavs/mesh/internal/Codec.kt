@@ -74,6 +74,7 @@ internal object Codec {
         )
         o.threads?.let { put("threads", it) }
         o.context?.let { put("context", it) }
+        if (o.update) put("update", true)
     }.toString()
 
     fun chatRequest(model: String, r: ChatRequest): String = buildJsonObject {
@@ -330,6 +331,8 @@ internal object Codec {
                 manifestId = o.str("manifest_id") ?: "",
                 bytesOnDisk = o.long("bytes_on_disk"),
                 loaded = o.bool("loaded"),
+                catalogVersion = (o["version"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull,
+                reference = o.str("ref"),
             )
         } ?: emptyList()
 

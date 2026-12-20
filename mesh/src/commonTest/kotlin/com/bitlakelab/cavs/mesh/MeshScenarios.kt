@@ -351,9 +351,16 @@ object MeshScenarios {
         assertTrue(listed.installed && listed.installedVersion == listed.version, "$listed")
         assertFalse(listed.updateAvailable)
 
-        // Here already: nothing downloaded.
+        // Here already: nothing downloaded, and none to update to.
         val (_, again) = install()
         assertEquals(0, again.bytesFetched)
+        val updated = mesh.update(id).toList().last()
+        assertTrue(updated is EnsureEvent.Ready && updated.bytesFetched == 0L, "$updated")
+        // Listed by its catalog id and version.
+        val onDevice = mesh.installed().firstOrNull { it.model == id }
+        assertNotNull(onDevice, "$id in ${mesh.installed()}")
+        assertEquals(listed.version, onDevice.catalogVersion)
+        assertNotNull(onDevice.reference)
 
         // Removed, then installed again from its publisher.
         assertTrue(mesh.remove(id) > 0)
