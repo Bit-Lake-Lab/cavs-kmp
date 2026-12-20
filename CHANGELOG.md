@@ -6,6 +6,28 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.12] - 2026-12-20
+
+Runtime `bf99476` (0.9.1). The API is 0.1.11's.
+
+### Changed
+
+- `update(id)` with the catalog's tensor index puts the model in the store as its tensors
+  arrive, with no copy of the model file. The tensors the device has are read from the store,
+  and each other one is downloaded, checked and imported on its own. The room it needs is what
+  it downloads plus its largest tensor, where 0.1.11 needed the file and its import.
+- A model's projector (vision or audio tower) is installed and loaded only when the catalog's
+  version claims vision or audio. A version that claims neither installs and runs as text, its
+  projector not downloaded, where a projector the runtime does not read failed the model whole.
+  A projector stored by an earlier version is no longer loaded unless the catalog claims it.
+  A version that claims vision with a projector the runtime does not read fails `ensure` with
+  `MESH-E-UNSUPPORTED`.
+- Gemma 3 reads images from its projector (`gemma3:4b`, `12b`, `27b` from Ollama).
+- `ChatResponse.toolCalls` holds the tool calls of more models, in the syntaxes they write:
+  Llama 3 (JSON, also after `<|python_tag|>`), Mistral (`[TOOL_CALLS]`), DeepSeek R1 and V3,
+  Qwen 2.5 (its calls in doubled braces) and Qwen 2.5 Coder. A request with tools to
+  Mistral 7B v0.3 or Nemo is rendered as Mistral's own tokenizers write it.
+
 ## [0.1.11] - 2026-12-20
 
 Runtime `bb5af19` (0.8.1).

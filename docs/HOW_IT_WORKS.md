@@ -80,6 +80,12 @@ from the version installed. `installed()` lists a catalog model by its id, with
 `catalogVersion`. A model installed from a source as `<id>@v1` counts as version 1 of the
 catalog model `<id>`.
 
+From 0.1.12 (runtime 0.9.1), such an update goes into the store as its tensors arrive, with no
+copy of the model file: it needs the room of what it downloads plus its largest tensor, not of
+the file twice. A model's projector (its vision or audio tower) is installed and loaded only
+when the catalog's version claims vision or audio; a version that claims neither installs and
+runs as text.
+
 `sourcesCatalog()` lists the models with what is installed and the updates; `licenseText(id)` gives a model's licence before it is installed. Models the catalog
 does not list still come from `source`.
 
