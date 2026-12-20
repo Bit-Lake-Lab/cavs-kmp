@@ -6,6 +6,39 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-20
+
+Runtime `bb5af19` (0.8.1).
+
+### Added
+
+- `CavsMesh.update(id)`, also `EnsureOptions(update = true)`: brings a catalog model to the
+  catalog's version.
+  - When another version is installed, it installs the catalog's and removes the one before.
+  - When the catalog has an index for the version, only the tensors the device does not have
+    are downloaded; the rest are copied from the version installed.
+  - When the version installed is already the catalog's, nothing is downloaded.
+  - The phases are those of `ensure`.
+- `InstalledModel.catalogVersion` and `InstalledModel.reference`: a catalog model is listed by
+  its id (`model`), with the catalog version installed and the store's `name@vN`.
+- A model installed from a source as `<id>@v1`, before the app named models by their catalog
+  id, counts as version 1 of the catalog model `<id>`:
+  - it is listed as installed;
+  - `ensure(id)` loads it with nothing downloaded;
+  - `update(id)` replaces it.
+
+  A source model with another name is not matched to a catalog id.
+
+### Changed
+
+- `ensure(id)` loads a catalog model at the version installed, downloading nothing, even when
+  the catalog has a later one (`CatalogModel.updateAvailable`). Before, it downloaded the update
+  without being asked. A model that is not on the device is installed as before. Apps that
+  offered updates through `ensure` call `update`.
+- `installed()` lists a catalog model by its catalog id instead of the store's `name@vN`.
+- Runtime 0.8.1 (`bb5af19`): Gemma 4 and Qwen 3.5 read the projector files Ollama serves
+  (llama.cpp's `mmproj`).
+
 ## [0.1.10] - 2026-12-20
 
 Runtime `8777fcd` (0.8.0).

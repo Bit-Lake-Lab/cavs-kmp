@@ -8,6 +8,7 @@ version at run time; `SDK_VERSION` the SDK's.
 
 | SDK | runtime commit | runtime version | published | notes |
 |---|---|---|---|---|
+| 0.1.11 | `bb5af19` | 0.8.1 | yes | `update(id)`; `ensure` keeps the version installed; catalog ids in `installed()` |
 | 0.1.10 | `8777fcd` | 0.8.0 | yes | models from the backend's catalog v5, from their publishers |
 | 0.1.9 | `cf1ce56` | 0.7.0 | yes | `readFile`, static exports, the GPU in packaged desktop apps |
 | 0.1.8 | `838b588` | 0.6.0 | yes | the `compose` module, the sample, documentation |
