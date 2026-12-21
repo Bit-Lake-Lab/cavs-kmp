@@ -39,8 +39,14 @@ already kept, the publication stops partway, and the files after that one are ne
 That is how 0.1.21's `mesh-android` was left empty.
 
 So after each publication the script checks every one of its files in Maven local against the
-server. It uploads any file that is missing, takes a 409 as success if the file then downloads at
-its size, and stops if a file is still missing or differs in size.
+server. It uploads any file that is missing, takes a 409 as success if the server then lists the
+file at its size and SHA-256, and stops if a file is still missing or differs in either.
+`scripts/publish.sh --check` publishes nothing and runs the same check on every publication.
+
+The check reads the server's files, sizes and SHA-256 from GitHub's GraphQL API (a package
+version's `files`). It downloads nothing from `maven.pkg.github.com`: downloads there count against
+the account's monthly data transfer for Packages, and once that is used up every download fails,
+the apps' builds included. Deleting old versions frees storage, not data transfer.
 
 Do not use `./gradlew publishAllPublicationsToGitHubPackagesRepository` on its own: a 409 partway
 through stops it.
