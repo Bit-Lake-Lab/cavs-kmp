@@ -22,18 +22,32 @@ A release of the SDK is:
 From a clean checkout of the release commit on `main`:
 
 ```sh
-./gradlew clean
-./gradlew publishToMavenLocal                          # ~/.m2/repository/com/bitlakelab/cavs/
 GITHUB_ACTOR=<user> GITHUB_TOKEN=$(gh auth token) \
-  ./gradlew publishAllPublicationsToGitHubPackagesRepository
+  scripts/publish.sh                                   # every publication, then every file checked
 scripts/package-natives.sh build/natives-bundle        # the release's archives and SHA256SUMS
 git tag -a v<version> -m "cavs-kmp <version>" && git push origin v<version>
 gh release create v<version> --verify-tag --title "cavs-kmp <version>" \
   --notes-file <the CHANGELOG entry> build/natives-bundle/*
 ```
 
+`scripts/publish.sh` cleans, then publishes one publication at a time, to Maven local
+(`~/.m2/repository/com/bitlakelab/cavs/`) and to GitHub Packages in the same Gradle run.
+Nothing runs in parallel.
+
+GitHub Packages answers 409 to a file it already has. If Gradle repeats a PUT the server had
+already kept, the publication stops partway, and the files after that one are never uploaded.
+That is how 0.1.21's `mesh-android` was left empty.
+
+So after each publication the script checks every one of its files in Maven local against the
+server. It uploads any file that is missing, takes a 409 as success if the file then downloads at
+its size, and stops if a file is still missing or differs in size.
+
+Do not use `./gradlew publishAllPublicationsToGitHubPackagesRepository` on its own: a 409 partway
+through stops it.
+
 The GitHub Packages token needs `write:packages`. GitHub Packages does not let a version be
-published twice: a fix is a new version.
+published twice: a fix is a new version, or the broken version deleted first (that needs
+`delete:packages`).
 
 ## Signing
 
