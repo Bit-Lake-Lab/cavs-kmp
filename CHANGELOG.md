@@ -6,6 +6,31 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.14] - 2026-12-20
+
+Runtime `44fbf04` (0.9.5).
+
+### Added
+
+- `DeviceInfo.features` and `DeviceInfo.importer`: what the runtime does (`sources`,
+  `range-install`, `ollama-tensors`, `ollama-quant`) and its importer version, as `serve`'s
+  `/v1/status` says them. `SourcesCatalog.features` gives the same list beside the catalog.
+- `CatalogModel.requires` and `CatalogModel.missingFeatures`: the runtime features a
+  version needs, and what of them this runtime lacks. `CatalogModel.installable` is true
+  when nothing is missing and the model is not retired. `ensure` of a model with missing
+  features fails with `MESH-E-ENGINE-TOO-OLD`; show an update of the app in its place.
+- Models that Ollama keeps as one file per tensor install (`ollama-tensors`), and Ollama's
+  MLX models, with matrices in `int4`, `int8`, `mxfp4`, `mxfp8` or `nvfp4`, convert on the
+  device (`ollama-quant`).
+- LLaVA, bakllava and moondream read images from Ollama's projector files. Gemma 3n hears
+  sounds, and Gemma 4 12B sees images and hears sounds, from theirs.
+
+### Fixed
+
+- Removing a model no longer deletes a file that an install of another model is using.
+- MedGemma 1.5 thinks before it answers, unprompted: its thoughts come in
+  `ChatResponse.reasoning`, no longer as the answer's text.
+
 ## [0.1.13] - 2026-12-20
 
 Runtime `3175978` (0.9.3).

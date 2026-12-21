@@ -92,6 +92,13 @@ fetching the index once. Calls to `ensure` and `update` of one model run one aft
 and a second call gets the first's progress events. `ensure` installs nothing for a model
 already installed, even when the next version only adds a file.
 
+From 0.1.14 (runtime 0.9.5), the SDK says what the runtime does. `deviceInfo().features` is
+the list `serve`'s `/v1/status` gives (`sources`, `range-install`, `ollama-tensors`,
+`ollama-quant`), and `deviceInfo().importer` the importer version. Each `CatalogModel` has
+its version's `requires` and `missingFeatures`, what of them this runtime lacks. Offer an
+install only for a model that is `installable`; for one with `missingFeatures`, `ensure`
+fails with `MESH-E-ENGINE-TOO-OLD`, so show an update of the app in its place.
+
 `sourcesCatalog()` lists the models with what is installed and the updates; `licenseText(id)` gives a model's licence before it is installed. Models the catalog
 does not list still come from `source`.
 

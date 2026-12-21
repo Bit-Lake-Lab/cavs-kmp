@@ -96,9 +96,10 @@ char *cavs_mesh_catalog(CavsMesh *mesh, char **err);
 /* The catalog v5 set as "catalog" in the config, verified against the hub key: the
  * backend's payload ({"version": 5, "serial", "importer_latest", "models": [...]}) with
  * each model's "installed", "installed_version" (an integer), "update_available",
- * "retired" and "publisher" ("ollama" | "hf" | "cavsdb"), and "offline" (the copy kept
- * before: the catalog could not be reached, or what it served was refused) and
- * "importer" beside "models". */
+ * "retired", "publisher" ("ollama" | "hf" | "cavsdb") and "missing_features" (what of
+ * its "requires" this runtime lacks: one with any installs with MESH-E-ENGINE-TOO-OLD,
+ * an update of the app), and "offline" (the copy kept before: the catalog could not be
+ * reached, or what it served was refused), "importer" and "features" beside "models". */
 char *cavs_mesh_sources_catalog(CavsMesh *mesh, char **err);
 
 /* The licence text of the catalog model `id` as its source publishes it, fetched once
@@ -141,7 +142,9 @@ char *cavs_mesh_embed(CavsMesh *mesh, const char *model, const char *request, ch
 /* Forget the context a chat session (a request's "session") cached. -> {"reset": bool} */
 char *cavs_mesh_session_reset(CavsMesh *mesh, const char *session, char **err);
 
-/* -> {"version": "...", "engines": ["native", "onnx", ...],
+/* -> {"version": "...", "importer": N, "features": ["sources", ...] (what a catalog
+ *     entry's "requires" is checked against, as serve's /v1/status says),
+ *     "engines": ["native", "onnx", ...],
  *     "cpu": {"arch": "...", "cores": N, "features": [...]},
  *     "gpus": [{"name": "...", "backend": "metal" | "vulkan" | ..., "kind": "...", "memory": N}],
  *     "memory": {"total": N, "available": N}}      (0: the system does not say) */
