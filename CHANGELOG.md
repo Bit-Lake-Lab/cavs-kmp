@@ -6,6 +6,25 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.21] - 2026-12-21
+
+Runtime `1fe75bf` (0.9.14).
+
+### Added
+
+- DeepSeek 2 (DeepSeek-V2-Lite, DeepSeek-Coder-V2-Lite; Ollama's `deepseek-coder-v2` and
+  `deepseek-v2`, 16B) on the CPU and the GPU, with latent attention: a layer caches 576
+  values a token. On Apple GPUs a prompt runs on M5's matrix units, and on simdgroup
+  matrices on M1–M4 and iPhones.
+- LG's EXAONE 3.5 and EXAONE Deep, whose thoughts (between `<thought>` and `</thought>`)
+  come back as reasoning when asked for.
+
+### Known
+
+- DeepSeek 2 at depth 0 on an M5 Pro runs at about 74 % of llama.cpp's prompt speed and 71 %
+  of its generation speed. At a depth of 4096 the prompt is at 80 % and generation is
+  ahead (runtime 0.9.14's CHANGELOG has the numbers).
+
 ## [0.1.20] - 2026-12-21
 
 Runtime `8738dab` (0.9.13).

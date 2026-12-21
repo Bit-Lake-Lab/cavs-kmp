@@ -8,6 +8,7 @@ version at run time; `SDK_VERSION` the SDK's.
 
 | SDK | runtime commit | runtime version | published | notes |
 |---|---|---|---|---|
+| 0.1.21 | `1fe75bf` | 0.9.14 | yes | DeepSeek 2 (latent attention); EXAONE 3.5 and EXAONE Deep |
 | 0.1.20 | `8738dab` | 0.9.13 | yes | LFM2, LFM2.5 and LFM2-MoE; LFM2's Python tool calls |
 | 0.1.19 | `7c146ad` | 0.9.12 | yes | `CatalogModel.reconvertBytes`; tools in the app's key order (Mistral's templates); everything of 0.1.18 |
 | 0.1.18 | `b25ce0a` | 0.9.11 | no (went out as `0.9.11` by mistake; withdrawn) | gpt-oss (MXFP4, attention sinks, Harmony), Command R, Command R7B; templates' `break`/`continue` |
