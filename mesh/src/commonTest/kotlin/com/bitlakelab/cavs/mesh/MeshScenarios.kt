@@ -43,6 +43,7 @@ class TestSetup(
     val file: String? = null,
     val catalog: String? = null,
     val catalogModel: String? = null,
+    val thinkingModel: String? = null,
 ) {
     val ready: Boolean get() = !source.isNullOrBlank() && !model.isNullOrBlank()
 
@@ -72,6 +73,7 @@ class TestSetup(
             file = env("CAVS_KMP_TEST_FILE")?.takeIf { it.isNotBlank() },
             catalog = env("CAVS_KMP_TEST_CATALOG")?.takeIf { it.isNotBlank() },
             catalogModel = env("CAVS_KMP_TEST_CATALOG_MODEL")?.takeIf { it.isNotBlank() },
+            thinkingModel = env("CAVS_KMP_TEST_THINKING_MODEL")?.takeIf { it.isNotBlank() },
         )
     }
 }
@@ -402,6 +404,38 @@ object MeshScenarios {
         mesh.ensure(model, EnsureOptions(engineArgs = strong)).collect()
         assertEquals(penalized, mesh.chat(model, ask).text, "a null penalty keeps the default")
         assertEquals(greedy, mesh.chat(model, ask.copy(presencePenalty = 0f)).text, "the request's penalty wins")
+        mesh.unload(model)
+    }
+
+    /**
+     * The budget on a model's thoughts reaches the engine: a small one cuts them short and the
+     * model still answers, -1 lets it think on; one left `null` keeps the default the model was
+     * made ready with (a catalog entry's `sampling`, [EnsureOptions.engineArgs] under the same
+     * name). [model] thinks (Qwen 3's `<think>`).
+     */
+    suspend fun reasoningBudget(mesh: CavsMesh, model: String) {
+        val ask = ChatRequest(
+            messages = listOf(ChatMessage.user("What is 17 times 23? Answer with the number.")),
+            temperature = 0f,
+            maxTokens = 400,
+            reasoning = true,
+        )
+        val words = { r: ChatResponse -> (r.reasoning ?: "").split(Regex("\\s+")).count { it.isNotBlank() } }
+        mesh.unload(model)
+        mesh.ensure(model).collect()
+        val free = mesh.chat(model, ask.copy(reasoningBudget = -1))
+        val short = mesh.chat(model, ask.copy(reasoningBudget = 16))
+        println("$model: ${words(free)} words of thoughts unbudgeted, ${words(short)} with 16 tokens; answer \"${short.text}\"")
+        assertTrue(words(short) < words(free), "a budget cuts the thoughts short")
+        assertTrue(short.text.isNotBlank(), "after a spent budget the model answers")
+
+        // Made ready with the budget as its default: a null field keeps it, a set one wins.
+        mesh.unload(model)
+        mesh.ensure(model, EnsureOptions(engineArgs = mapOf("reasoning_budget" to "16"))).collect()
+        val byDefault = mesh.chat(model, ask)
+        assertEquals(short.reasoning, byDefault.reasoning, "a null budget keeps the default")
+        assertEquals(short.text, byDefault.text)
+        assertEquals(free.reasoning, mesh.chat(model, ask.copy(reasoningBudget = -1)).reasoning, "the request's budget wins")
         mesh.unload(model)
     }
 

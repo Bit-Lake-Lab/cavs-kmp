@@ -48,6 +48,13 @@ class MeshJvmTest {
     }
 
     @Test
+    fun reasoningBudget() = runBlocking {
+        val model = setup.thinkingModel
+        assumeTrue("needs CAVS_KMP_TEST_CATALOG and CAVS_KMP_TEST_THINKING_MODEL (a catalog model that thinks)", !setup.catalog.isNullOrBlank() && model != null)
+        CavsMesh.open(setup.catalogConfig()).use { MeshScenarios.reasoningBudget(it, model!!) }
+    }
+
+    @Test
     fun media() = runBlocking {
         val model = setup.gemma4
         assumeTrue("needs CAVS_KMP_TEST_SOURCE and CAVS_KMP_TEST_GEMMA4", setup.ready && model != null)

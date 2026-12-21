@@ -84,8 +84,13 @@ class CodecTest {
         assertEquals("0.5", penalized["presence_penalty"]!!.jsonPrimitive.content)
         assertEquals("0.25", penalized["frequency_penalty"]!!.jsonPrimitive.content)
         assertEquals("-1", penalized["repeat_last_n"]!!.jsonPrimitive.content)
-        for (k in listOf("repetition_penalty", "presence_penalty", "frequency_penalty", "repeat_last_n")) {
+        for (k in listOf("repetition_penalty", "presence_penalty", "frequency_penalty", "repeat_last_n", "reasoning_budget")) {
             assertNull(plain[k], k)
+        }
+        // The thoughts' budget, 0 and -1 included; unset, left out for the entry's.
+        for (budget in listOf(-1, 0, 256)) {
+            val capped = parse(Codec.chatRequest("m", ChatRequest(listOf(ChatMessage.user("hi")), reasoning = true, reasoningBudget = budget)))
+            assertEquals(budget.toString(), capped["reasoning_budget"]!!.jsonPrimitive.content)
         }
     }
 

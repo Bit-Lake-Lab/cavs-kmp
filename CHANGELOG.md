@@ -6,6 +6,27 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.24] - 2026-12-21
+
+Runtime `5c293d5` (0.9.16).
+
+### Added
+
+- `reasoningBudget` in `ChatRequest` (`reasoning_budget`, llama.cpp's name): the most tokens a
+  thinking model thinks before the runtime ends its thoughts for it and it answers. -1 is no
+  limit, 0 no thoughts. Left `null` it is the catalog entry's (its `sampling`); else, for a
+  request with `maxTokens`, a quarter of them (256 to 1024) is kept for the answer.
+- Command R7B's tool calls (Cohere 2's actions), and a model's own template for a
+  conversation with tools where its file carries one.
+- Tools for Ollama's `functiongemma`, with FunctionGemma's published chat template.
+- Qwen2.5-VL as Ollama ships it (`qwen2.5vl`), its text and its images.
+- Images for Ollama's own Gemma 3 files (`translategemma`, `medgemma`, `medgemma1.5`).
+
+### Fixed
+
+- Ollama's own Gemma 3 files are computed with Gemma 3's rotations and norms; the runtime
+  had taken other defaults for the ones those files leave out.
+
 ## [0.1.23] - 2026-12-21
 
 Runtime `04cd0f4` (0.9.15).
