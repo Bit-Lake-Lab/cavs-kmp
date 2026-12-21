@@ -78,6 +78,15 @@ class CodecTest {
         val plain = parse(Codec.chatRequest("m", ChatRequest(listOf(ChatMessage.user("hi")))))
         assertNull(plain["reasoning"])
         assertNull(plain["tools"])
+        // The penalties under the runtime's names; unset ones are left out, for the entry's.
+        val penalized = parse(Codec.chatRequest("m", ChatRequest(listOf(ChatMessage.user("hi")), repetitionPenalty = 1.1f, presencePenalty = 0.5f, frequencyPenalty = 0.25f, repeatLastN = -1)))
+        assertEquals(1.1f, penalized["repetition_penalty"]!!.jsonPrimitive.content.toFloat())
+        assertEquals("0.5", penalized["presence_penalty"]!!.jsonPrimitive.content)
+        assertEquals("0.25", penalized["frequency_penalty"]!!.jsonPrimitive.content)
+        assertEquals("-1", penalized["repeat_last_n"]!!.jsonPrimitive.content)
+        for (k in listOf("repetition_penalty", "presence_penalty", "frequency_penalty", "repeat_last_n")) {
+            assertNull(plain[k], k)
+        }
     }
 
     @Test

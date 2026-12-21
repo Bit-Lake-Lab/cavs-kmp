@@ -98,6 +98,10 @@ internal object Codec {
         r.topP?.let { put("top_p", it) }
         r.topK?.let { put("top_k", it) }
         r.minP?.let { put("min_p", it) }
+        r.repetitionPenalty?.let { put("repetition_penalty", it) }
+        r.presencePenalty?.let { put("presence_penalty", it) }
+        r.frequencyPenalty?.let { put("frequency_penalty", it) }
+        r.repeatLastN?.let { put("repeat_last_n", it) }
         r.maxTokens?.let { put("max_tokens", it) }
         r.seed?.let { put("seed", it) }
         if (r.stop.isNotEmpty()) put("stop", strings(r.stop))
