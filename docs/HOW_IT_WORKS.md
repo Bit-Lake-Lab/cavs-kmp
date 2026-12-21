@@ -104,6 +104,9 @@ From 0.1.15 (runtime 0.9.7), a model converted on the device records its importe
 above it), its `CatalogModel` has `reconvert`. `ensure` then converts it again from its
 source, at the version installed and with an install's events, before it loads; show it as
 an update. Only a conversion's output changes; the weights stay what the version names.
+`CatalogModel.reconvertBytes` says what that downloads. It is `0` for a GGUF kept as it is,
+which is converted again from what the device holds. A quantized version, or a directory, is
+downloaded again; ask the user before `ensure` when it is not `0`.
 
 `sourcesCatalog()` lists the models with what is installed and the updates; `licenseText(id)` gives a model's licence before it is installed. Models the catalog
 does not list still come from `source`.
