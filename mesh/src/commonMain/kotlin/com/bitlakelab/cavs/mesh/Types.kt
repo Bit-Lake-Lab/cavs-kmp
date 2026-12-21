@@ -126,6 +126,10 @@ sealed interface EnsureEvent {
  *   [repeatLastN], each time it is there.
  * @property repeatLastN How many of the last tokens, the prompt's among them, the penalties look
  *   at: 64 when unset, 0 none, -1 the whole context.
+ * @property reasoningBudget The most tokens a thinking model thinks before the engine ends its
+ *   thoughts for it and it answers (llama.cpp's `reasoning_budget`): -1 no limit, 0 no
+ *   thoughts. Unset, the catalog entry's; else, with [maxTokens], what leaves a quarter of
+ *   them (256 to 1024) for the answer; else none.
  *
  * The penalties left `null` are the catalog entry's (its `sampling`), else none.
  */
@@ -148,6 +152,7 @@ data class ChatRequest(
     val presencePenalty: Float? = null,
     val frequencyPenalty: Float? = null,
     val repeatLastN: Int? = null,
+    val reasoningBudget: Int? = null,
 )
 
 /**

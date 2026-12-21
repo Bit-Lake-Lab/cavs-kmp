@@ -102,6 +102,7 @@ internal object Codec {
         r.presencePenalty?.let { put("presence_penalty", it) }
         r.frequencyPenalty?.let { put("frequency_penalty", it) }
         r.repeatLastN?.let { put("repeat_last_n", it) }
+        r.reasoningBudget?.let { put("reasoning_budget", it) }
         r.maxTokens?.let { put("max_tokens", it) }
         r.seed?.let { put("seed", it) }
         if (r.stop.isNotEmpty()) put("stop", strings(r.stop))
