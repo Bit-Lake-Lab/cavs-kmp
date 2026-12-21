@@ -99,6 +99,12 @@ its version's `requires` and `missingFeatures`, what of them this runtime lacks.
 install only for a model that is `installable`; for one with `missingFeatures`, `ensure`
 fails with `MESH-E-ENGINE-TOO-OLD`, so show an update of the app in its place.
 
+From 0.1.15 (runtime 0.9.7), a model converted on the device records its importer
+(`InstalledModel.importer`). When the catalog's entry asks for a newer one (`importerMin`
+above it), its `CatalogModel` has `reconvert`. `ensure` then converts it again from its
+source, at the version installed and with an install's events, before it loads; show it as
+an update. Only a conversion's output changes; the weights stay what the version names.
+
 `sourcesCatalog()` lists the models with what is installed and the updates; `licenseText(id)` gives a model's licence before it is installed. Models the catalog
 does not list still come from `source`.
 

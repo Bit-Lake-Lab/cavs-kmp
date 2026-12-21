@@ -118,7 +118,9 @@ class CavsMesh private constructor(private val native: NativeMesh) : AutoCloseab
      * is not on the device, and loads it under the id. One already installed is loaded at the
      * version installed, with nothing downloaded, even when the catalog has a newer version
      * ([CatalogModel.updateAvailable]): [update] installs that. A model installed from a hub
-     * as `id@v1` counts as version 1 of the catalog model `id`. Failures carry the
+     * as `id@v1` counts as version 1 of the catalog model `id`. One converted by an older
+     * importer than its entry accepts ([CatalogModel.reconvert]) is converted again first,
+     * at its version, with the events of an install. Failures carry the
      * contract's codes ([CavsMeshException.code]): `MESH-E-NO-SPACE`, `MESH-E-DIGEST`,
      * `MESH-E-SOURCE-GONE`, `MESH-E-SOURCE-UNREACHABLE`, `MESH-E-UNSUPPORTED`,
      * `MESH-E-ENGINE-TOO-OLD`, `MESH-E-CONVERT-MISMATCH`, `MESH-E-FORMAT-NEWER`…

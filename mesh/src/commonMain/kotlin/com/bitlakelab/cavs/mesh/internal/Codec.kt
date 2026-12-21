@@ -333,6 +333,7 @@ internal object Codec {
                 loaded = o.bool("loaded"),
                 catalogVersion = (o["version"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull,
                 reference = o.str("ref"),
+                importer = o.long("importer").toInt(),
             )
         } ?: emptyList()
 
@@ -366,6 +367,7 @@ internal object Codec {
                     updateBytes = (m["update_bytes"] as? JsonPrimitive)?.longOrNull,
                     requires = strings(m["requires"]),
                     missingFeatures = strings(m["missing_features"]),
+                    reconvert = m.bool("reconvert"),
                 )
             } ?: emptyList(),
             json = text,
