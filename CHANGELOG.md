@@ -6,6 +6,18 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.17] - 2026-12-21
+
+Runtime `f1c87ae` (0.9.10).
+
+### Fixed
+
+- Tools on Mistral's models whose templates check a call's id (Mistral Small 3.1 and 3.2,
+  Ministral 3, Devstral Small 2): every request with a tool failed (`chat template: … Tool
+  call must have an id of 9 characters or numbers`). Their calls now get ids of nine
+  letters and digits, and the ids an app hands back in a conversation are mapped to that
+  shape, the same for a call and its answer.
+
 ## [0.1.16] - 2026-12-21
 
 Runtime `57a7854` (0.9.8).

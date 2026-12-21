@@ -8,6 +8,7 @@ version at run time; `SDK_VERSION` the SDK's.
 
 | SDK | runtime commit | runtime version | published | notes |
 |---|---|---|---|---|
+| 0.1.17 | `f1c87ae` | 0.9.10 | yes | Tools on Mistral's models (call ids of nine characters) |
 | 0.1.16 | `57a7854` | 0.9.8 | yes | StarCoder, StarCoder 2; Ollama's NVFP4 versions kept install; Qwen 3.5 MXFP8 fixed |
 | 0.1.15 | `02bc8c3` | 0.9.7 | yes | `CatalogModel.reconvert`, `InstalledModel.importer`; importer 2 (NVFP4 kept); Mistral 3, Molmo 3, granite3.2-vision; Inkling 2 tools |
 | 0.1.14 | `44fbf04` | 0.9.5 | yes | `DeviceInfo.features`, `CatalogModel.missingFeatures`; Ollama's per-tensor and MLX models; LLaVA images |
