@@ -121,6 +121,8 @@ object MeshScenarios {
         println("device: $info")
         assertTrue("native" in info.engines, info.rawJson)
         assertTrue(info.cpu.cores > 0)
+        assertTrue("sources" in info.features, info.rawJson)
+        assertTrue(info.importer >= 1, info.rawJson)
         assertTrue(mesh.installed().any { it.model.startsWith(model.substringBefore('@')) })
     }
 
@@ -329,6 +331,8 @@ object MeshScenarios {
         assertNotNull(entry, "$id in the catalog")
         assertFalse(entry.installed, "$id is not installed yet")
         assertTrue(entry.publisher in setOf("ollama", "hf", "cavsdb"), entry.publisher)
+        assertEquals(mesh.deviceInfo().features, before.features)
+        assertTrue(entry.installable && entry.missingFeatures.isEmpty(), entry.json)
         println("licence of $id: ${mesh.licenseText(id)?.length ?: 0} chars")
 
         suspend fun install(): Pair<List<String>, EnsureEvent.Ready> {

@@ -430,6 +430,8 @@ class Mask(val width: Int, val height: Int, val alpha: ByteArray, val coverage: 
  *   needs a newer app.
  * @property json The catalog as the runtime returned it: every field of the contract
  *   (cavchat-cloud `docs/SOURCES.md`), for an app that reads more than [models] holds.
+ * @property features What the runtime does (`sources`, `range-install`, `ollama-tensors`,
+ *   `ollama-quant`…): what a model's [CatalogModel.requires] is checked against.
  */
 data class SourcesCatalog(
     val serial: Long,
@@ -437,6 +439,7 @@ data class SourcesCatalog(
     val importer: Int,
     val models: List<CatalogModel>,
     val json: String,
+    val features: List<String> = emptyList(),
 )
 
 /**
@@ -456,6 +459,10 @@ data class SourcesCatalog(
  *   the version's index, the tensors this device lacks and the other files; else every file),
  *   to show in place of [sizeBytes] ("Update · downloads 683 MB"). `null` when the runtime
  *   could not tell (offline before it found out) or there is no update.
+ * @property requires The runtime features this version needs.
+ * @property missingFeatures What of [requires] this runtime lacks: empty when it installs.
+ *   Otherwise [CavsMesh.ensure] fails with `MESH-E-ENGINE-TOO-OLD`, and the app shows an
+ *   update of the app in place of the install.
  */
 data class CatalogModel(
     val id: String,
@@ -472,7 +479,12 @@ data class CatalogModel(
     val license: String?,
     val json: String,
     val updateBytes: Long? = null,
-)
+    val requires: List<String> = emptyList(),
+    val missingFeatures: List<String> = emptyList(),
+) {
+    /** This runtime installs it: nothing of [requires] is missing and it is not retired. */
+    val installable: Boolean get() = missingFeatures.isEmpty() && !retired
+}
 
 /**
  * A model the source offers ([CavsMesh.catalog]), at its latest version.
@@ -520,6 +532,10 @@ data class InstalledModel(
  * What the runtime sees on this device ([CavsMesh.deviceInfo]).
  *
  * @property version The runtime's version.
+ * @property importer The runtime's importer version (`0` from a runtime before 0.9.5).
+ * @property features What the runtime does (`sources`, `range-install`, `ollama-tensors`,
+ *   `ollama-quant`…), as `serve`'s `/v1/status` says it: what a catalog model's
+ *   [CatalogModel.requires] is checked against. Empty from a runtime before 0.9.5.
  * @property engines The engines this build has (`native`, …).
  * @property cpu The CPU.
  * @property gpus The GPUs it can use; empty when none.
@@ -533,6 +549,8 @@ data class DeviceInfo(
     val gpus: List<GpuInfo>,
     val memory: MemoryInfo,
     val rawJson: String,
+    val importer: Int = 0,
+    val features: List<String> = emptyList(),
 )
 
 /**

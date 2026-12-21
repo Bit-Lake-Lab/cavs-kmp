@@ -342,6 +342,7 @@ internal object Codec {
     @OptIn(ExperimentalEncodingApi::class)
     fun sourcesCatalog(text: String): SourcesCatalog {
         val o = obj(text)
+        val features = strings(o["features"])
         return SourcesCatalog(
             serial = o.long("serial"),
             offline = o.bool("offline"),
@@ -363,11 +364,17 @@ internal object Codec {
                     license = m.str("license"),
                     json = m.toString(),
                     updateBytes = (m["update_bytes"] as? JsonPrimitive)?.longOrNull,
+                    requires = strings(m["requires"]),
+                    missingFeatures = strings(m["missing_features"]),
                 )
             } ?: emptyList(),
             json = text,
+            features = features,
         )
     }
+
+    private fun strings(e: JsonElement?): List<String> =
+        e?.arrayOrNull()?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
 
     /** A licence answer's text: `null` when the source publishes none. */
     fun licenseText(text: String): String? = obj(text).str("text")
@@ -397,6 +404,8 @@ internal object Codec {
             } ?: emptyList(),
             memory = MemoryInfo(memory?.long("total") ?: 0, memory?.long("available") ?: 0),
             rawJson = text,
+            importer = o.long("importer").toInt(),
+            features = strings(o["features"]),
         )
     }
 

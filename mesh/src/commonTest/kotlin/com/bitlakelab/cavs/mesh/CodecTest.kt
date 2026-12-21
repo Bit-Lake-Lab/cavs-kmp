@@ -139,6 +139,16 @@ class CodecTest {
         assertEquals(12, d.cpu.cores)
         assertEquals("metal", d.gpus[0].backend)
         assertEquals(MemoryInfo(100, 50), d.memory)
+        assertEquals(0, d.importer)
+        assertEquals(emptyList(), d.features)
+        val withFeatures = Codec.deviceInfo(
+            """{"version":"0.9.5","importer":1,"features":["sources","range-install","ollama-tensors","ollama-quant"],
+               "engines":["native"],"cpu":{"arch":"aarch64","cores":8,"features":["neon"]},"gpus":[],
+               "memory":{"total":1,"available":1}}""",
+        )
+        assertEquals(1, withFeatures.importer)
+        assertEquals(listOf("sources", "range-install", "ollama-tensors", "ollama-quant"), withFeatures.features)
+        assertEquals(listOf("neon"), withFeatures.cpu.features)
         val emb = Codec.embeddings("""{"object":"list","data":[{"index":1,"embedding":[3.0]},{"index":0,"embedding":[1.0,2.0]}]}""")
         assertContentEquals(floatArrayOf(1f, 2f), emb[0])
         assertContentEquals(floatArrayOf(3f), emb[1])
@@ -199,6 +209,7 @@ class CodecTest {
         assertNull(parse(Codec.config(MeshConfig("/d", "/repo")))["catalog"])
 
         val json = """{"version": 5, "serial": 7, "importer_latest": 1, "offline": true, "importer": 1,
+            "features": ["sources", "ollama-tensors"],
             "models": [
               {"id": "qwen3-0.6b", "name": "Qwen3 0.6B", "kind": "chat", "version": 2,
                "installed": true, "installed_version": 1, "update_available": true,
@@ -206,13 +217,16 @@ class CodecTest {
                "importer_min": 1, "license": "Apache-2.0", "capabilities": {"text": true}},
               {"id": "old", "version": 1, "installed": false, "installed_version": null,
                "retired": true, "publisher": "hf"},
+              {"id": "packed", "version": 1, "publisher": "ollama",
+               "requires": ["ollama-tensors", "ollama-quant"], "missing_features": ["ollama-quant"]},
               {"name": "no id"}
             ]}"""
         val c = Codec.sourcesCatalog(json)
         assertEquals(7, c.serial)
         assertTrue(c.offline)
         assertEquals(1, c.importer)
-        assertEquals(2, c.models.size)
+        assertEquals(3, c.models.size)
+        assertEquals(listOf("sources", "ollama-tensors"), c.features)
         val q = c.models[0]
         assertEquals("qwen3-0.6b", q.id)
         assertEquals(2, q.version)
@@ -228,6 +242,12 @@ class CodecTest {
         assertNull(old.installedVersion)
         assertTrue(old.retired)
         assertEquals("old", old.name)
+        assertFalse(old.installable)
+        assertTrue(q.installable && q.requires.isEmpty() && q.missingFeatures.isEmpty())
+        val packed = c.models[2]
+        assertEquals(listOf("ollama-tensors", "ollama-quant"), packed.requires)
+        assertEquals(listOf("ollama-quant"), packed.missingFeatures)
+        assertFalse(packed.installable)
         assertEquals(json, c.json)
 
         assertEquals("MIT\n", Codec.licenseText("""{"id": "x", "text": "MIT\n"}"""))
