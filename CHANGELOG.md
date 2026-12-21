@@ -6,6 +6,17 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.20] - 2026-12-21
+
+Runtime `8738dab` (0.9.13).
+
+### Added
+
+- Liquid's LFM2 and LFM2.5 (`lfm2`) and LFM2-MoE (`lfm2moe`) run on the CPU and the GPU, from
+  their GGUF files, Ollama's included (`lfm2.5-thinking`, `lfm2.5`, `lfm2`).
+- LFM2's tool calls, a Python list of calls, come back as tool calls, streamed, and
+  `tool_choice` forces them.
+
 ## [0.1.19] - 2026-12-21
 
 Runtime `7c146ad` (0.9.12). It carries everything in 0.1.18, which was not published under
