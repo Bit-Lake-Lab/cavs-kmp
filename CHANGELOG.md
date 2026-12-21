@@ -6,6 +6,38 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.13] - 2026-12-20
+
+Runtime `3175978` (0.9.3).
+
+### Added
+
+- `CatalogModel.updateBytes`: for a model with an update, what the update would download on
+  this device. It is found without downloading the model: by range from the version's index,
+  that is the tensors the device lacks and the other files; otherwise every file. Show it in
+  place of `sizeBytes` ("Update · downloads 683 MB"). `null` without an update, or offline
+  before the runtime found it out.
+
+### Fixed
+
+- `ensure(id)` no longer installs a catalog model's next version. When the next version kept
+  the same model file and added a projector the catalog now claims, `ensure` downloaded the
+  projector and moved the model to that version. The version installed is now loaded as it
+  is, as text when it has no projector, until `update(id)`.
+- Two `ensure`/`update` calls of one model at once no longer fail with `No such file or
+  directory` (`MESH-E-INTERNAL`). The second waits for the first, gets its progress events,
+  and then finds the model here.
+- Two models that share a file, such as a licence, can be installed at once. The second
+  waits, reported as `resolve`, until the first is done with that file.
+- After an update, the version before leaves the GPU before the new one loads. The new
+  version no longer falls back to the CPU for lack of room.
+- Gemma 3n reads images from Ollama's projector file (`gemma3n:e2b`, `e4b`). Mistral Small 3
+  calls its tools.
+- Gemma's prompts from Ollama's files (Gemma 3, Gemma 3n, Gemma 1) are tokenized as
+  `transformers` tokenizes them.
+- During an update, `download` progress counts every byte fetched against one total, which
+  equals `updateBytes`.
+
 ## [0.1.12] - 2026-12-20
 
 Runtime `bf99476` (0.9.1). The API is 0.1.11's.

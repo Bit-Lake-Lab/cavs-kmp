@@ -362,6 +362,7 @@ internal object Codec {
                     importerMin = m.long("importer_min").toInt().coerceAtLeast(1),
                     license = m.str("license"),
                     json = m.toString(),
+                    updateBytes = (m["update_bytes"] as? JsonPrimitive)?.longOrNull,
                 )
             } ?: emptyList(),
             json = text,
