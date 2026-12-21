@@ -445,12 +445,17 @@ data class SourcesCatalog(
  * @property id What [CavsMesh.ensure] takes, and what the other calls name it by.
  * @property version The catalog's current version of it.
  * @property installedVersion The version on this device, if any.
- * @property updateAvailable A newer version than the one installed: [CavsMesh.ensure] updates.
+ * @property updateAvailable A newer version than the one installed: [CavsMesh.update] installs
+ *   it ([CavsMesh.ensure] loads the version installed).
  * @property retired It can be removed, not installed.
  * @property publisher Where its bytes come from: `ollama`, `hf` or `cavsdb`.
  * @property sizeBytes Its size on the device once installed.
  * @property importerMin The oldest importer whose conversion this version accepts.
  * @property json The entry as the catalog has it (capabilities, licence, sampling…).
+ * @property updateBytes With an update: what it would download on this device (by range from
+ *   the version's index, the tensors this device lacks and the other files; else every file),
+ *   to show in place of [sizeBytes] ("Update · downloads 683 MB"). `null` when the runtime
+ *   could not tell (offline before it found out) or there is no update.
  */
 data class CatalogModel(
     val id: String,
@@ -466,6 +471,7 @@ data class CatalogModel(
     val importerMin: Int,
     val license: String?,
     val json: String,
+    val updateBytes: Long? = null,
 )
 
 /**

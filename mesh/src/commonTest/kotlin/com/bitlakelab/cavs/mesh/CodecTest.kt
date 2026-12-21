@@ -202,7 +202,7 @@ class CodecTest {
             "models": [
               {"id": "qwen3-0.6b", "name": "Qwen3 0.6B", "kind": "chat", "version": 2,
                "installed": true, "installed_version": 1, "update_available": true,
-               "retired": false, "publisher": "ollama", "size_bytes": 522640096,
+               "update_bytes": 683000000, "retired": false, "publisher": "ollama", "size_bytes": 522640096,
                "importer_min": 1, "license": "Apache-2.0", "capabilities": {"text": true}},
               {"id": "old", "version": 1, "installed": false, "installed_version": null,
                "retired": true, "publisher": "hf"},
@@ -221,6 +221,8 @@ class CodecTest {
         assertEquals("ollama", q.publisher)
         assertEquals(522640096, q.sizeBytes)
         assertEquals("Apache-2.0", q.license)
+        assertEquals(683000000L, q.updateBytes)
+        assertNull(c.models[1].updateBytes)
         assertEquals(true, parse(q.json)["capabilities"]!!.jsonObject["text"]!!.jsonPrimitive.content.toBoolean())
         val old = c.models[1]
         assertNull(old.installedVersion)

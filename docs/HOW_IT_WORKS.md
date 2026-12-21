@@ -86,6 +86,12 @@ the file twice. A model's projector (its vision or audio tower) is installed and
 when the catalog's version claims vision or audio; a version that claims neither installs and
 runs as text.
 
+From 0.1.13 (runtime 0.9.3), `CatalogModel.updateBytes` says what a model's update would
+download on this device. The runtime finds it from the version's index and the tensors here,
+fetching the index once. Calls to `ensure` and `update` of one model run one after another,
+and a second call gets the first's progress events. `ensure` installs nothing for a model
+already installed, even when the next version only adds a file.
+
 `sourcesCatalog()` lists the models with what is installed and the updates; `licenseText(id)` gives a model's licence before it is installed. Models the catalog
 does not list still come from `source`.
 
