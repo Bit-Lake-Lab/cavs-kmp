@@ -6,6 +6,23 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.16] - 2026-12-21
+
+Runtime `57a7854` (0.9.8).
+
+### Added
+
+- The runtime's StarCoder and StarCoder 2 (Ollama's `starcoder`, `sqlcoder`, `granite-code`
+  20B and 34B, `starcoder2`).
+
+### Fixed
+
+- `ensure` of a catalog version kept from Ollama's NVFP4 layers (molmo3, the `qwen3.5`
+  nvfp4 tags) failed with `invalid_reference` ("tensor … is U32"); it now converts them in
+  their own precision.
+- Ollama's Qwen 3.5 MXFP8 tags converted to a model that answered gibberish on runtime
+  0.9.7.
+
 ## [0.1.15] - 2026-12-21
 
 Runtime `02bc8c3` (0.9.7).
