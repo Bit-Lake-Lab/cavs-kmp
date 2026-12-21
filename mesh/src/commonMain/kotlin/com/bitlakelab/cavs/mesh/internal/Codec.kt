@@ -368,6 +368,7 @@ internal object Codec {
                     requires = strings(m["requires"]),
                     missingFeatures = strings(m["missing_features"]),
                     reconvert = m.bool("reconvert"),
+                    reconvertBytes = (m["reconvert_bytes"] as? JsonPrimitive)?.longOrNull,
                 )
             } ?: emptyList(),
             json = text,

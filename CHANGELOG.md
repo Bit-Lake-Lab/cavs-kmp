@@ -6,6 +6,12 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+### Added
+
+- `CatalogModel.reconvertBytes`: with `reconvert`, what converting the model again
+  downloads. It is `0` for a GGUF kept as it is (converted again on the device); otherwise
+  it is its version's files. Ask before `ensure` when it is not `0`.
+
 ## [0.1.18] - 2026-12-21
 
 Runtime `b25ce0a` (0.9.11).

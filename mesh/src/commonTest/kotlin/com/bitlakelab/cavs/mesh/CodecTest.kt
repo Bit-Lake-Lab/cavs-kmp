@@ -221,6 +221,7 @@ class CodecTest {
               {"id": "old", "version": 1, "installed": false, "installed_version": null,
                "retired": true, "publisher": "hf"},
               {"id": "packed", "version": 1, "publisher": "ollama", "installed": true, "reconvert": true,
+               "reconvert_bytes": 2400000000,
                "requires": ["ollama-tensors", "ollama-quant"], "missing_features": ["ollama-quant"]},
               {"name": "no id"}
             ]}"""
@@ -252,7 +253,9 @@ class CodecTest {
         assertEquals(listOf("ollama-quant"), packed.missingFeatures)
         assertFalse(packed.installable)
         assertTrue(packed.reconvert)
+        assertEquals(2400000000L, packed.reconvertBytes)
         assertFalse(q.reconvert)
+        assertNull(q.reconvertBytes)
         assertEquals(json, c.json)
 
         assertEquals("MIT\n", Codec.licenseText("""{"id": "x", "text": "MIT\n"}"""))

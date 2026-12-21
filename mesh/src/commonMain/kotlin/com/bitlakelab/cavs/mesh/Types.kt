@@ -467,6 +467,11 @@ data class SourcesCatalog(
  *   [importerMin]: [CavsMesh.ensure] converts it again from its source (downloads and
  *   `convert` progress, as an install) before it loads, at the same version. Show it as an
  *   update ("Convert again"), not as a new install.
+ * @property reconvertBytes With [reconvert]: what converting it again downloads on this
+ *   device. `0` when it is converted again from what the device holds (a GGUF kept as it
+ *   is); otherwise its version's files, less what is already downloaded (a quantized
+ *   version, a directory). Ask the user before [CavsMesh.ensure] when it is not `0`.
+ *   `null` without [reconvert].
  */
 data class CatalogModel(
     val id: String,
@@ -486,6 +491,7 @@ data class CatalogModel(
     val requires: List<String> = emptyList(),
     val missingFeatures: List<String> = emptyList(),
     val reconvert: Boolean = false,
+    val reconvertBytes: Long? = null,
 ) {
     /** This runtime installs it: nothing of [requires] is missing and it is not retired. */
     val installable: Boolean get() = missingFeatures.isEmpty() && !retired
