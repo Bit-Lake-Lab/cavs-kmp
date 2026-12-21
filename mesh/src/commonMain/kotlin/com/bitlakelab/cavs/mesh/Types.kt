@@ -463,6 +463,10 @@ data class SourcesCatalog(
  * @property missingFeatures What of [requires] this runtime lacks: empty when it installs.
  *   Otherwise [CavsMesh.ensure] fails with `MESH-E-ENGINE-TOO-OLD`, and the app shows an
  *   update of the app in place of the install.
+ * @property reconvert The installed version was converted by an importer older than
+ *   [importerMin]: [CavsMesh.ensure] converts it again from its source (downloads and
+ *   `convert` progress, as an install) before it loads, at the same version. Show it as an
+ *   update ("Convert again"), not as a new install.
  */
 data class CatalogModel(
     val id: String,
@@ -481,6 +485,7 @@ data class CatalogModel(
     val updateBytes: Long? = null,
     val requires: List<String> = emptyList(),
     val missingFeatures: List<String> = emptyList(),
+    val reconvert: Boolean = false,
 ) {
     /** This runtime installs it: nothing of [requires] is missing and it is not retired. */
     val installable: Boolean get() = missingFeatures.isEmpty() && !retired
@@ -518,6 +523,8 @@ data class RemoteModel(
  * @property catalogVersion The catalog version installed, for a catalog model (one installed
  *   from a hub as `id@v1` counts as version 1); `null` otherwise.
  * @property reference The store's `name@vN` of a catalog model; `null` otherwise.
+ * @property importer The importer that converted it (`0`: not converted on the device, or
+ *   a runtime before 0.9.7 did not say).
  */
 data class InstalledModel(
     val model: String,
@@ -526,6 +533,7 @@ data class InstalledModel(
     val loaded: Boolean,
     val catalogVersion: Long? = null,
     val reference: String? = null,
+    val importer: Int = 0,
 )
 
 /**

@@ -8,6 +8,7 @@ version at run time; `SDK_VERSION` the SDK's.
 
 | SDK | runtime commit | runtime version | published | notes |
 |---|---|---|---|---|
+| 0.1.15 | `02bc8c3` | 0.9.7 | yes | `CatalogModel.reconvert`, `InstalledModel.importer`; importer 2 (NVFP4 kept); Mistral 3, Molmo 3, granite3.2-vision; Inkling 2 tools |
 | 0.1.14 | `44fbf04` | 0.9.5 | yes | `DeviceInfo.features`, `CatalogModel.missingFeatures`; Ollama's per-tensor and MLX models; LLaVA images |
 | 0.1.13 | `3175978` | 0.9.3 | yes | `updateBytes`; `ensure` keeps the version installed; concurrent installs; Gemma 3n images; Gemma tokenizer |
 | 0.1.12 | `bf99476` | 0.9.1 | yes | updates with no copy of the model file; projectors only with a claim; Gemma 3's images; tool calls of Llama 3, Mistral, DeepSeek, Qwen 2.5 |

@@ -26,8 +26,11 @@ typedef struct CavsMesh CavsMesh;
  * it from its publisher (Ollama, Hugging Face), check it, convert it into the cache and
  * load it under that id. One installed here is loaded at the version installed, even
  * when the catalog has a later one; "update": true in the options installs that (the
- * version before is removed). A model installed from a hub as "<id>@v1" counts as
- * version 1 of the catalog model <id>. */
+ * version before is removed). One converted by an importer older than its catalog
+ * entry's "importer_min" (whatever version is installed) is converted again at the
+ * version installed first, with "convert" events: from the cache when it was kept as
+ * it is, else from that version's files, downloaded again. A model installed from a hub
+ * as "<id>@v1" counts as version 1 of the catalog model <id>. */
 CavsMesh *cavs_mesh_open(const char *config, char **err);
 
 /* -> {"model": "name@vN", "manifest_id": "...", "bytes_fetched": N, "offline": bool,
@@ -96,9 +99,11 @@ char *cavs_mesh_catalog(CavsMesh *mesh, char **err);
 /* The catalog v5 set as "catalog" in the config, verified against the hub key: the
  * backend's payload ({"version": 5, "serial", "importer_latest", "models": [...]}) with
  * each model's "installed", "installed_version" (an integer), "update_available",
- * "retired", "publisher" ("ollama" | "hf" | "cavsdb") and "missing_features" (what of
+ * "retired", "publisher" ("ollama" | "hf" | "cavsdb"), "missing_features" (what of
  * its "requires" this runtime lacks: one with any installs with MESH-E-ENGINE-TOO-OLD,
- * an update of the app), and "offline" (the copy kept before: the catalog could not be
+ * an update of the app) and "reconvert" (installed, converted by an importer older than
+ * its "importer_min": the next cavs_mesh_ensure* converts it again, at the version
+ * installed), and "offline" (the copy kept before: the catalog could not be
  * reached, or what it served was refused), "importer" and "features" beside "models". */
 char *cavs_mesh_sources_catalog(CavsMesh *mesh, char **err);
 
@@ -118,7 +123,8 @@ char *cavs_mesh_read_file(CavsMesh *mesh, const char *key, char **err);
  *                 "bytes_on_disk": N, "loaded": bool, "requested": ["name@latest", ...]}],
  *     "bytes_on_disk": N}      (the last: the whole cache)
  * A catalog model has "model" and "id" its catalog id, "version" its catalog version (an
- * integer) and "ref" the store's reference. */
+ * integer), "ref" the store's reference and "importer" the version of the importer that
+ * converted it (null for a hub's model). */
 char *cavs_mesh_installed(CavsMesh *mesh, char **err);
 
 /* Unload `model` (a reference ensured, name@vN or a name) and delete its local copy:

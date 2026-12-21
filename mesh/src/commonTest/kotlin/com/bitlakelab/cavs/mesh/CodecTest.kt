@@ -130,9 +130,12 @@ class CodecTest {
         assertEquals(InstalledModel("g@v2", "ab", 100, true), inst[0])
         val fromCatalog = Codec.installed(
             """{"models":[{"model":"qwen3-0.6b","id":"qwen3-0.6b","version":2,"ref":"qwen3-0.6b@v3",
-               "manifest_id":"cd","bytes_on_disk":7,"loaded":false}]}""".trimIndent(),
+               "manifest_id":"cd","bytes_on_disk":7,"loaded":false,"importer":2}]}""".trimIndent(),
         )
-        assertEquals(InstalledModel("qwen3-0.6b", "cd", 7, false, catalogVersion = 2, reference = "qwen3-0.6b@v3"), fromCatalog[0])
+        assertEquals(
+            InstalledModel("qwen3-0.6b", "cd", 7, false, catalogVersion = 2, reference = "qwen3-0.6b@v3", importer = 2),
+            fromCatalog[0],
+        )
         assertEquals(42, Codec.bytesFreed("""{"removed":true,"bytes_freed":42}"""))
         val d = Codec.deviceInfo("""{"version":"0.6.0","engines":["native","onnx"],"cpu":{"arch":"aarch64","cores":12,"features":["neon","dotprod"]},"gpus":[{"name":"Apple M5 Pro","backend":"metal","memory":0}],"memory":{"total":100,"available":50}}""")
         assertEquals(listOf("native", "onnx"), d.engines)
@@ -217,7 +220,7 @@ class CodecTest {
                "importer_min": 1, "license": "Apache-2.0", "capabilities": {"text": true}},
               {"id": "old", "version": 1, "installed": false, "installed_version": null,
                "retired": true, "publisher": "hf"},
-              {"id": "packed", "version": 1, "publisher": "ollama",
+              {"id": "packed", "version": 1, "publisher": "ollama", "installed": true, "reconvert": true,
                "requires": ["ollama-tensors", "ollama-quant"], "missing_features": ["ollama-quant"]},
               {"name": "no id"}
             ]}"""
@@ -248,6 +251,8 @@ class CodecTest {
         assertEquals(listOf("ollama-tensors", "ollama-quant"), packed.requires)
         assertEquals(listOf("ollama-quant"), packed.missingFeatures)
         assertFalse(packed.installable)
+        assertTrue(packed.reconvert)
+        assertFalse(q.reconvert)
         assertEquals(json, c.json)
 
         assertEquals("MIT\n", Codec.licenseText("""{"id": "x", "text": "MIT\n"}"""))

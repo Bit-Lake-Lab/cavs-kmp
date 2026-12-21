@@ -6,6 +6,32 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.15] - 2026-12-21
+
+Runtime `02bc8c3` (0.9.7).
+
+### Added
+
+- `CatalogModel.reconvert`: the installed version was converted by an importer older than
+  the entry's `importerMin`. `ensure` converts it again from its source, at the same version
+  and with the events of an install, before it loads; show it as an update ("Convert
+  again"). `InstalledModel.importer` is the importer that converted a model (`0` when it was
+  not converted on the device).
+- The runtime's models: Mistral 3's text (Ollama's ministral-3, mistral-small3.1), Molmo 3
+  with images, granite3.2-vision's images. Inkling 2 calls tools and thinks when asked.
+
+### Changed
+
+- Importer 2 (`DeviceInfo.importer`). Ollama's NVFP4 models are kept in NVFP4 (Molmo 3 4B:
+  4.49 GB instead of 5.28 GB, same quality), with the same bytes on every device. Ollama's
+  MLX Qwen 3.5 tags convert correctly.
+- Every chat template's `tojson` writes JSON as `transformers` does (`, ` and `: `, nothing
+  HTML-escaped), so tool prompts change for every model; Qwen's now match `transformers`.
+
+### Fixed
+
+- On the GPU, models whose feed-forward has biases (granite-code) answer correctly.
+
 ## [0.1.14] - 2026-12-20
 
 Runtime `44fbf04` (0.9.5).
