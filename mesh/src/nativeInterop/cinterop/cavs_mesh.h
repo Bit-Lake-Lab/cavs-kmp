@@ -103,7 +103,10 @@ char *cavs_mesh_catalog(CavsMesh *mesh, char **err);
  * its "requires" this runtime lacks: one with any installs with MESH-E-ENGINE-TOO-OLD,
  * an update of the app) and "reconvert" (installed, converted by an importer older than
  * its "importer_min": the next cavs_mesh_ensure* converts it again, at the version
- * installed), and "offline" (the copy kept before: the catalog could not be
+ * installed) with "reconvert_bytes" (what that downloads: 0 when it is converted again
+ * from the store, a GGUF kept as it is; else its version's files, downloaded again, which
+ * an app asks the user about before it calls cavs_mesh_ensure*), and "offline" (the copy
+ * kept before: the catalog could not be
  * reached, or what it served was refused), "importer" and "features" beside "models". */
 char *cavs_mesh_sources_catalog(CavsMesh *mesh, char **err);
 
