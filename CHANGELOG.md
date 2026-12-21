@@ -6,6 +6,16 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.22] - 2026-12-21
+
+Runtime `1fe75bf` (0.9.14), as 0.1.21's.
+
+### Fixed
+
+- `mesh-android` 0.1.21 is not in GitHub Packages: its publication was cut short and its
+  version left empty. 0.1.22 is 0.1.21 published again, every module, with nothing else
+  changed.
+
 ## [0.1.21] - 2026-12-21
 
 Runtime `1fe75bf` (0.9.14).
