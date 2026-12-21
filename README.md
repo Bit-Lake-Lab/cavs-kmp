@@ -69,7 +69,7 @@ Details, versions and what is not supported: [Compatibility](docs/COMPATIBILITY.
    kotlin {
        sourceSets {
            commonMain.dependencies {
-               implementation("com.bitlakelab.cavs:mesh:0.1.22")
+               implementation("com.bitlakelab.cavs:mesh:0.1.23")
            }
        }
    }

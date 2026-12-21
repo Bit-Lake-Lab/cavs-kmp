@@ -6,6 +6,36 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.23] - 2026-12-21
+
+Runtime `04cd0f4` (0.9.15).
+
+### Added
+
+- Penalties on repetition in `ChatRequest`, under the runtime's names, as llama.cpp
+  applies them:
+  - `repetitionPenalty` (`repetition_penalty`) divides the logits of the tokens in the
+    window, or multiplies them when negative. 1 does not penalize.
+  - `presencePenalty` (`presence_penalty`) subtracts from each such token once.
+  - `frequencyPenalty` (`frequency_penalty`) subtracts from a token each time it appears.
+  - `repeatLastN` (`repeat_last_n`) is how many of the last tokens the penalties look at,
+    the prompt's among them: 64 when unset, 0 none, -1 the whole context.
+
+  Left `null`, each one is the catalog entry's (its `sampling`), else none; a set one wins
+  over the entry's.
+- OLMo 3 and 3.1 as Ollama ships them, with their thoughts and tool calls.
+- GLM-OCR: GLM-4's text and its vision tower.
+- Qwen3-VL (2B to 30B-A3B), its text and its images.
+- NVIDIA's Nemotron-H (Mamba 2 layers beside attention) and Nemotron-H-MoE (Nemotron 3
+  Nano 30B). On Apple GPUs, Mamba 2's scan has its own Metal kernel.
+- GLM-4.7-Flash, as ggml-org's GGUF and as Ollama's (`glm4moelite`). GLM's XML tool calls
+  are read.
+
+### Fixed
+
+- A model that goes on thinking after it closed its thoughts no longer puts its later
+  thoughts in the answer.
+
 ## [0.1.22] - 2026-12-21
 
 Runtime `1fe75bf` (0.9.14), as 0.1.21's.
