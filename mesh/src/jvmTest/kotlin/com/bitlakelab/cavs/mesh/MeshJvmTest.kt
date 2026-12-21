@@ -38,6 +38,16 @@ class MeshJvmTest {
     }
 
     @Test
+    fun penalties() = runBlocking {
+        assumeTrue("needs CAVS_KMP_TEST_CATALOG and CAVS_KMP_TEST_CATALOG_MODEL, or CAVS_KMP_TEST_SOURCE and CAVS_KMP_TEST_MODEL", setup.catalogReady || setup.ready)
+        if (setup.catalogReady) {
+            CavsMesh.open(setup.catalogConfig()).use { MeshScenarios.penalties(it, setup.catalogModel!!) }
+        } else {
+            CavsMesh.open(setup.config()).use { MeshScenarios.penalties(it, setup.model!!) }
+        }
+    }
+
+    @Test
     fun media() = runBlocking {
         val model = setup.gemma4
         assumeTrue("needs CAVS_KMP_TEST_SOURCE and CAVS_KMP_TEST_GEMMA4", setup.ready && model != null)

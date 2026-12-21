@@ -118,6 +118,16 @@ sealed interface EnsureEvent {
  * @property maxTokens The most tokens the answer may have.
  * @property seed A seed for reproducible sampling.
  * @property stop Strings that end the answer when the model writes them.
+ * @property repetitionPenalty Divide the logits of the tokens among the last [repeatLastN]
+ *   (multiply the negative ones); 1 does not penalize (llama.cpp's `repeat_penalty`).
+ * @property presencePenalty Take this much from the logit of each token among the last
+ *   [repeatLastN], once.
+ * @property frequencyPenalty Take this much from the logit of each token among the last
+ *   [repeatLastN], each time it is there.
+ * @property repeatLastN How many of the last tokens, the prompt's among them, the penalties look
+ *   at: 64 when unset, 0 none, -1 the whole context.
+ *
+ * The penalties left `null` are the catalog entry's (its `sampling`), else none.
  */
 data class ChatRequest(
     val messages: List<ChatMessage>,
@@ -134,6 +144,10 @@ data class ChatRequest(
     val reasoning: Boolean = false,
     /** Min-p sampling: drop tokens less likely than this share of the most likely one's probability. */
     val minP: Float? = null,
+    val repetitionPenalty: Float? = null,
+    val presencePenalty: Float? = null,
+    val frequencyPenalty: Float? = null,
+    val repeatLastN: Int? = null,
 )
 
 /**

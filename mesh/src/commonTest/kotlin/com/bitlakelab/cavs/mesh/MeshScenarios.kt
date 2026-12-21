@@ -375,6 +375,36 @@ object MeshScenarios {
         mesh.remove(id)
     }
 
+    /**
+     * The penalties on repetition reach the engine: a set one changes a greedy answer, and one
+     * left `null` keeps the default the model was made ready with. A catalog entry's `sampling`
+     * is that default ([EnsureOptions.engineArgs] under the same names), so this is also the
+     * entry's value staying in place.
+     */
+    suspend fun penalties(mesh: CavsMesh, model: String) {
+        val ask = ChatRequest(
+            messages = listOf(ChatMessage.user("Repeat the word hen ten times, separated by spaces.")),
+            temperature = 0f,
+            maxTokens = 24,
+        )
+        // A penalty far past any logit: every token of the window is avoided.
+        val strong = mapOf("presence_penalty" to "10000", "repeat_last_n" to "-1")
+        mesh.unload(model)
+        mesh.ensure(model).collect()
+        val greedy = mesh.chat(model, ask).text
+        val penalized = mesh.chat(model, ask.copy(presencePenalty = 10000f, repeatLastN = -1)).text
+        println("$model: greedy \"$greedy\", penalized \"$penalized\"")
+        assertTrue(greedy != penalized, "a set penalty reaches the engine")
+        assertEquals(greedy, mesh.chat(model, ask.copy(repetitionPenalty = 1f, presencePenalty = 0f, frequencyPenalty = 0f)).text)
+
+        // Made ready with the penalty as its default: a null field keeps it, a set one wins.
+        mesh.unload(model)
+        mesh.ensure(model, EnsureOptions(engineArgs = strong)).collect()
+        assertEquals(penalized, mesh.chat(model, ask).text, "a null penalty keeps the default")
+        assertEquals(greedy, mesh.chat(model, ask.copy(presencePenalty = 0f)).text, "the request's penalty wins")
+        mesh.unload(model)
+    }
+
     /** An unknown model fails with the runtime's code, not a crash. */
     suspend fun failures(mesh: CavsMesh) {
         val e = assertFailsWith<CavsMeshException> {

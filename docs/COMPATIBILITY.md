@@ -8,6 +8,7 @@ version at run time; `SDK_VERSION` the SDK's.
 
 | SDK | runtime commit | runtime version | published | notes |
 |---|---|---|---|---|
+| 0.1.23 | `04cd0f4` | 0.9.15 | yes | Penalties on repetition in `ChatRequest`; OLMo 3, GLM-OCR, Qwen3-VL, Nemotron-H and Nemotron-H-MoE, GLM-4.7-Flash |
 | 0.1.22 | `1fe75bf` | 0.9.14 | yes | 0.1.21 published again (its `mesh-android` is empty) |
 | 0.1.21 | `1fe75bf` | 0.9.14 | yes, but `mesh-android` is empty | DeepSeek 2 (latent attention); EXAONE 3.5 and EXAONE Deep |
 | 0.1.20 | `8738dab` | 0.9.13 | yes | LFM2, LFM2.5 and LFM2-MoE; LFM2's Python tool calls |
