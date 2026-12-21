@@ -6,6 +6,18 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.25] - 2026-12-21
+
+Runtime `68ba758` (0.9.17). The API is 0.1.24's; the natives carry the new models.
+
+### Added
+
+- InternLM 2 and 2.5 as Ollama's `internlm2` serves them.
+- NVIDIA's Nemotron-Mini and Minitron (`nemotron-mini`), with their tool calls.
+- ChatGLM: GLM-4-9B and CodeGeeX4 (Ollama's `glm4` and `codegeex4`).
+- Falcon 7B, 40B and 180B and Falcon 2 (`falcon`, `falcon2`, `alfred`).
+- Qwen3-Next (`qwen3-next`); on GPUs a token is routed among up to 512 experts.
+
 ## [0.1.24] - 2026-12-21
 
 Runtime `5c293d5` (0.9.16).
