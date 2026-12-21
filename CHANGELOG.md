@@ -6,6 +6,25 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.18] - 2026-12-21
+
+Runtime `b25ce0a` (0.9.11).
+
+### Added
+
+- The runtime's gpt-oss (Ollama's `gpt-oss:20b` and `gpt-oss:120b`): MXFP4 experts, attention
+  sinks (on the CPU, Metal and Vulkan) and Harmony's chat format. Its thoughts come apart
+  from its answer, its tool calls are calls, and its effort is `low`, `medium` or `high`.
+  When thoughts are not asked for, it runs at `low` and its thoughts are not handed on. The
+  catalog gives it Hugging Face's chat template.
+- The runtime's Command R and Command R7B (Ollama's `aya`, `aya-expanse`, `command-r`,
+  `command-r7b`, `command-r7b-arabic`).
+
+### Fixed
+
+- Chat templates that use `{% break %}` or `{% continue %}` (Command R7B's) render, rather
+  than falling back to a plain `user:`/`assistant:` prompt.
+
 ## [0.1.17] - 2026-12-21
 
 Runtime `f1c87ae` (0.9.10).
