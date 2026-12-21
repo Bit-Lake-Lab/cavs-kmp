@@ -6,15 +6,30 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.19] - 2026-12-21
+
+Runtime `7c146ad` (0.9.12). It carries everything in 0.1.18, which was not published under
+its own number.
+
 ### Added
 
 - `CatalogModel.reconvertBytes`: with `reconvert`, what converting the model again
   downloads. It is `0` for a GGUF kept as it is (converted again on the device); otherwise
   it is its version's files. Ask before `ensure` when it is not `0`.
 
+### Fixed
+
+- Chat templates see a request's tools, and a call's arguments, with their keys in the order
+  the app wrote them, as `transformers` shows them, not sorted. Mistral's templates (Mistral
+  Small 3.1 and 3.2, Ministral 3, Devstral Small 2) write their tools in the order the
+  models were trained on.
+- Ollama's per-tensor models (`convert: keep`) made by an older importer are converted again
+  from their files, downloaded again: `ensure` no longer tries the device's copy first.
+
 ## [0.1.18] - 2026-12-21
 
-Runtime `b25ce0a` (0.9.11).
+Runtime `b25ce0a` (0.9.11). Not published as 0.1.18: its build went out to GitHub Packages
+as `0.9.11` by mistake, and that version is withdrawn. Use 0.1.19.
 
 ### Added
 
