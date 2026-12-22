@@ -6,6 +6,19 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.27] - 2026-12-22
+
+Runtime `0ad5d9b` (0.9.19). The API is 0.1.26's; the natives carry the fixes.
+
+### Added
+
+- Nemotron 3's puzzle models (`nemotron-3.5-bolt`), with their experts a layer and on a latent.
+
+### Fixed
+
+- Laguna XS.2 as Ollama's `laguna-xs.2` names its tensors loads, and its tool calls are read.
+- LFM3-VL reads images sent as `image_url` parts.
+
 ## [0.1.26] - 2026-12-21
 
 Runtime `8d6a175` (0.9.18). The API is 0.1.25's; the natives carry the new models.
