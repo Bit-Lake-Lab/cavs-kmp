@@ -6,6 +6,18 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.26] - 2026-12-21
+
+Runtime `8d6a175` (0.9.18). The API is 0.1.25's; the natives carry the new models.
+
+### Added
+
+- Laguna XS.2 (`laguna-xs-2.1`).
+- DeepSeek-OCR (`deepseek-ocr`), its text and both vision towers.
+- Nemotron 3 Omni's text (`nemotron3`); its vision and audio are not read.
+- LFM3 (`lfm3`) and LFM3-VL's images (`lfm3-vl`).
+- Muse Glimmer (`muse-glimmer`).
+
 ## [0.1.25] - 2026-12-21
 
 Runtime `68ba758` (0.9.17). The API is 0.1.24's; the natives carry the new models.
