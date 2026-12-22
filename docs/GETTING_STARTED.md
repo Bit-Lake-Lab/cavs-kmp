@@ -19,7 +19,7 @@ Android, desktop JVM or iOS variant for each target. The per-target artifacts ex
 others) for builds that are not Kotlin Multiplatform. Each version pins one build of the runtime;
 see [Compatibility](COMPATIBILITY.md).
 
-The examples use `0.1.25`; use the newest version in the [changelog](../CHANGELOG.md).
+The examples use `0.1.26`; use the newest version in the [changelog](../CHANGELOG.md).
 
 ## Where the artifacts come from
 
@@ -104,9 +104,9 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation("com.bitlakelab.cavs:mesh:0.1.25")
-            implementation("com.bitlakelab.cavs:models:0.1.25")     // if the app offers a catalog
-            implementation("com.bitlakelab.cavs:compose:0.1.25")    // if the UI is Compose Multiplatform
+            implementation("com.bitlakelab.cavs:mesh:0.1.26")
+            implementation("com.bitlakelab.cavs:models:0.1.26")     // if the app offers a catalog
+            implementation("com.bitlakelab.cavs:compose:0.1.26")    // if the UI is Compose Multiplatform
         }
     }
 }
@@ -128,7 +128,7 @@ android {
 }
 
 dependencies {
-    implementation("com.bitlakelab.cavs:mesh:0.1.25")
+    implementation("com.bitlakelab.cavs:mesh:0.1.26")
 }
 ```
 
@@ -149,7 +149,7 @@ android {
 plugins { kotlin("jvm") version "2.4.21" }
 
 dependencies {
-    implementation("com.bitlakelab.cavs:mesh:0.1.25")
+    implementation("com.bitlakelab.cavs:mesh:0.1.26")
 }
 ```
 
@@ -164,7 +164,7 @@ kotlin {
         target.binaries.framework {
             baseName = "Shared"
             isStatic = true                        // dynamic works as well
-            export("com.bitlakelab.cavs:mesh:0.1.25") // only if Swift calls the SDK directly
+            export("com.bitlakelab.cavs:mesh:0.1.26") // only if Swift calls the SDK directly
         }
     }
 }

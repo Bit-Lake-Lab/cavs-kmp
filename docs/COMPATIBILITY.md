@@ -8,6 +8,7 @@ version at run time; `SDK_VERSION` the SDK's.
 
 | SDK | runtime commit | runtime version | published | notes |
 |---|---|---|---|---|
+| 0.1.26 | `8d6a175` | 0.9.18 | yes | Laguna XS.2, DeepSeek-OCR, Nemotron 3 Omni (text), LFM3, LFM3-VL, Muse Glimmer |
 | 0.1.25 | `68ba758` | 0.9.17 | yes | InternLM 2, Nemotron-Mini, ChatGLM (GLM-4-9B, CodeGeeX4), Falcon, Qwen3-Next |
 | 0.1.24 | `5c293d5` | 0.9.16 | yes | `reasoningBudget` in `ChatRequest`; Command R7B's tool calls, FunctionGemma's tools, Qwen2.5-VL, Ollama's own Gemma 3 files |
 | 0.1.23 | `04cd0f4` | 0.9.15 | yes | Penalties on repetition in `ChatRequest`; OLMo 3, GLM-OCR, Qwen3-VL, Nemotron-H and Nemotron-H-MoE, GLM-4.7-Flash |
