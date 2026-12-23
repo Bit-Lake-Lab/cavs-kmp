@@ -9,6 +9,7 @@ version at run time; `SDK_VERSION` the SDK's.
 | SDK | runtime commit | runtime version | published | notes |
 |---|---|---|---|---|
 | 0.1.27 | `0ad5d9b` | 0.9.19 | yes | Laguna XS.2 under Ollama's names and with tool calls, LFM3-VL images through serve, Nemotron 3 puzzle models |
+| 0.1.28 | `9b4a729` | 0.9.20 | yes | Granite 3 tool calls; Qwen 3 Instruct 2507, Magistral Small 2506 and fenced-and-tagged calls fixed |
 | 0.1.26 | `8d6a175` | 0.9.18 | yes | Laguna XS.2, DeepSeek-OCR, Nemotron 3 Omni (text), LFM3, LFM3-VL, Muse Glimmer |
 | 0.1.25 | `68ba758` | 0.9.17 | yes | InternLM 2, Nemotron-Mini, ChatGLM (GLM-4-9B, CodeGeeX4), Falcon, Qwen3-Next |
 | 0.1.24 | `5c293d5` | 0.9.16 | yes | `reasoningBudget` in `ChatRequest`; Command R7B's tool calls, FunctionGemma's tools, Qwen2.5-VL, Ollama's own Gemma 3 files |

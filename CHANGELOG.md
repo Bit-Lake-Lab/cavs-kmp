@@ -6,6 +6,22 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.28] - 2026-12-23
+
+Runtime `9b4a729` (0.9.20). The API is 0.1.27's; the natives carry the fixes. The runtime's one
+model over several nodes is for its server deployments; on a device a model runs as before.
+
+### Added
+
+- Granite 3's tool calls (3.0 to 3.3, dense and MoE), the small models' own tags among them.
+
+### Fixed
+
+- Qwen 3 Instruct 2507 (`qwen3:4b-instruct`, `qwen3:30b-instruct`) calls its tools again; its
+  prompt no longer gets closed thoughts it never asked for.
+- Magistral Small 2506 calls its tools, and its thoughts are `reasoning_content`.
+- A call wrapped in both a code fence and a tag is read as a call.
+
 ## [0.1.27] - 2026-12-22
 
 Runtime `0ad5d9b` (0.9.19). The API is 0.1.26's; the natives carry the fixes.
