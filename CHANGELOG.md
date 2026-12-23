@@ -6,6 +6,15 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.29] - 2026-12-23
+
+Runtime `9db8843` (0.9.21). The API is 0.1.28's; the natives carry the fix.
+
+### Fixed
+
+- Granite 3.1's and 3.2's tool calls that give their arguments before the function's name
+  are read as calls.
+
 ## [0.1.28] - 2026-12-23
 
 Runtime `9b4a729` (0.9.20). The API is 0.1.27's; the natives carry the fixes. The runtime's one
