@@ -565,14 +565,14 @@ Runtime `650b48c` (runtime version 0.6.0).
 - `com.bitlakelab.cavs:models`: `ModelCatalog`, `CatalogClient`, `DeviceFit`.
 - Published to GitHub Packages and `mavenLocal`.
 
-[Unreleased]: https://github.com/orelvis15/cavs-kmp/compare/v0.1.9...HEAD
-[0.1.9]: https://github.com/orelvis15/cavs-kmp/compare/v0.1.8...v0.1.9
-[0.1.8]: https://github.com/orelvis15/cavs-kmp/compare/v0.1.7...v0.1.8
-[0.1.7]: https://github.com/orelvis15/cavs-kmp/releases/tag/v0.1.7
-[0.1.6]: https://github.com/orelvis15/cavs-kmp/compare/da62433...432d615
-[0.1.5]: https://github.com/orelvis15/cavs-kmp/compare/8b198e5...da62433
-[0.1.4]: https://github.com/orelvis15/cavs-kmp/compare/c300e2d...8b198e5
-[0.1.3]: https://github.com/orelvis15/cavs-kmp/compare/8f55580...c300e2d
-[0.1.2]: https://github.com/orelvis15/cavs-kmp/compare/6810cba...8f55580
-[0.1.1]: https://github.com/orelvis15/cavs-kmp/compare/6d78724...6810cba
-[0.1.0]: https://github.com/orelvis15/cavs-kmp/commits/6d78724
+[Unreleased]: https://github.com/Bit-Lake-Lab/cavs-kmp/compare/v0.1.9...HEAD
+[0.1.9]: https://github.com/Bit-Lake-Lab/cavs-kmp/compare/v0.1.8...v0.1.9
+[0.1.8]: https://github.com/Bit-Lake-Lab/cavs-kmp/compare/v0.1.7...v0.1.8
+[0.1.7]: https://github.com/Bit-Lake-Lab/cavs-kmp/releases/tag/v0.1.7
+[0.1.6]: https://github.com/Bit-Lake-Lab/cavs-kmp/compare/da62433...432d615
+[0.1.5]: https://github.com/Bit-Lake-Lab/cavs-kmp/compare/8b198e5...da62433
+[0.1.4]: https://github.com/Bit-Lake-Lab/cavs-kmp/compare/c300e2d...8b198e5
+[0.1.3]: https://github.com/Bit-Lake-Lab/cavs-kmp/compare/8f55580...c300e2d
+[0.1.2]: https://github.com/Bit-Lake-Lab/cavs-kmp/compare/6810cba...8f55580
+[0.1.1]: https://github.com/Bit-Lake-Lab/cavs-kmp/compare/6d78724...6810cba
+[0.1.0]: https://github.com/Bit-Lake-Lab/cavs-kmp/commits/6d78724

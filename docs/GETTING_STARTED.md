@@ -36,7 +36,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven("https://maven.pkg.github.com/orelvis15/cavs-kmp") {
+        maven("https://maven.pkg.github.com/Bit-Lake-Lab/cavs-kmp") {
             content { includeGroup("com.bitlakelab.cavs") }
             credentials {
                 username = providers.gradleProperty("gpr.user")
