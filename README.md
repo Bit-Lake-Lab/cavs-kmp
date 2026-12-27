@@ -5,15 +5,22 @@ the phone or computer — chat with streaming, images and sound, embeddings, spe
 to speech and segmentation — on Android, iOS and the desktop, from one Kotlin API.
 
 ```kotlin
-val mesh = CavsMesh.open(MeshConfig(dataDir = dataDir, source = modelSource))
+val mesh = CavsMesh.open(MeshConfig(
+    dataDir = dataDir,                    // the model cache
+    source = "$dataDir/source",           // no models of your own: they come from the catalog
+    catalog = "https://cavchat-api.bitlakelab.com/v1/models/catalog",
+))
 mesh.ensure("gemma-3-1b-it").collect { }                    // downloads only what is missing
 mesh.chatStream("gemma-3-1b-it", ChatRequest(listOf(ChatMessage.user("Hi!"))))
     .collect { if (it is ChatEvent.Delta) print(it.text) }
 ```
 
+This is the Kotlin SDK of the **CAV Runtime**. The same runtime is available from Python,
+Node.js, Swift, Go, .NET, C and C++: see [Other languages](#other-languages).
+
 | Module | Artifact | What |
 | --- | --- | --- |
-| `mesh` | `com.bitlakelab:cav-runtime` | the CAVS Mesh runtime: models pulled from a model source, verified, cached and run on the device's CPU or GPU |
+| `mesh` | `com.bitlakelab:cav-runtime` | the CAV Runtime: models downloaded, verified, cached and run on the device's CPU or GPU |
 | `models` | `com.bitlakelab:cav-models` | the model catalog an app offers, and whether each model fits the device |
 | `compose` | `com.bitlakelab:cav-compose` | Compose Multiplatform state for downloads and streaming chat, and a chat list that does not jump |
 
@@ -33,9 +40,21 @@ Details, versions and what is not supported: [Compatibility](docs/COMPATIBILITY.
 
 ## Quick start
 
-1. **A model source.** Models come from a CAVS DB repository, by URL. There is no public one
-   yet, so you need access to one; see
-   [Where models come from](docs/HOW_IT_WORKS.md#where-models-come-from).
+1. **Where models come from.** Set `catalog` to Bit Lake Lab's signed model catalog
+   (`https://cavchat-api.bitlakelab.com/v1/models/catalog`, the one CavChat uses). A model is then named by its catalog id (`smollm-135m`,
+   `gemma-3-1b-it`, `qwen3-4b`...). For each one, the runtime:
+   - downloads the weights from their publisher (Ollama or Hugging Face);
+   - checks them against the catalog;
+   - converts them on the device and caches them.
+
+   `mesh.sourcesCatalog()` lists the models, with what each one can do, its size and its licence.
+
+   `source` is still required. With the catalog alone, any path will do: nothing needs to be
+   there. To serve your own models, point `source` at a CAVS DB repository instead
+   ([Where models come from](docs/HOW_IT_WORKS.md#where-models-come-from)).
+
+   Each model has its publisher's licence: read it (`mesh.licenseText(id)`) before you ship an
+   app that uses it.
 
 2. **The repository.** The artifacts are on Maven Central, so `mavenCentral()` is enough and
    no token is needed:
@@ -72,18 +91,25 @@ Details, versions and what is not supported: [Compatibility](docs/COMPATIBILITY.
 4. **Use it.** Open one mesh for the app, make a model ready, chat:
 
    ```kotlin
-   val mesh = CavsMesh.open(MeshConfig(dataDir = filesDir.path, source = "https://models.example.com"))
+   val dataDir = filesDir.path              // Android; Application Support on iOS, see below
+   val mesh = CavsMesh.open(MeshConfig(
+       dataDir = dataDir,
+       source = "$dataDir/source",
+       catalog = "https://cavchat-api.bitlakelab.com/v1/models/catalog",
+   ))
 
-   mesh.ensure("gemma-3-1b-it").collect { e ->
+   mesh.ensure("smollm-135m").collect { e ->  // about 100 MB; try gemma-3-1b-it next
        if (e is EnsureEvent.Progress) println("${e.phase}: ${e.done} of ${e.total}")
    }
 
-   mesh.chatStream("gemma-3-1b-it", ChatRequest(listOf(ChatMessage.user("Write a haiku about rain."))))
+   val request = ChatRequest(listOf(ChatMessage.user("Write a haiku about rain.")), maxTokens = 64)
+   mesh.chatStream("smollm-135m", request)
        .collect { e -> if (e is ChatEvent.Delta) print(e.text) }
    ```
 
    `dataDir` is the model cache: a directory the app keeps (`filesDir` on Android, Application
-   Support on iOS). Use the same model reference in `ensure` and `chat`.
+   Support on iOS, the user's data folder on the desktop). Use the same model id in `ensure` and
+   `chat`. The first `ensure` downloads; later ones load from the cache, offline too.
 
 5. **Or start from the sample**: [samples/compose-chat](samples/compose-chat), a Compose
    Multiplatform chat app for Android, iOS and the desktop.
@@ -109,6 +135,21 @@ More, platform by platform (desktop JVM only, Android only, iOS frameworks, R8, 
 - [API contract](docs/API.md): the Kotlin API and the runtime's C interface in one page.
 - [Compatibility](docs/COMPATIBILITY.md), [Versioning](docs/VERSIONING.md),
   [Changelog](CHANGELOG.md), [Roadmap](docs/ROADMAP.md).
+
+## Other languages
+
+The CAV Runtime has SDKs for other languages in
+[Bit-Lake-Lab/cav-runtime-sdks](https://github.com/Bit-Lake-Lab/cav-runtime-sdks). They use the
+same runtime, the same catalog and the same model cache layout:
+
+| Language | Install |
+| --- | --- |
+| Python 3.9+ | `pip install cav-runtime` |
+| Node.js 20+ | `npm install @bitlakelab/cav-runtime` |
+| Swift (macOS 13+, iOS 15+) | Swift Package `https://github.com/Bit-Lake-Lab/cav-runtime-sdks` |
+| Go 1.25+ | `go get github.com/Bit-Lake-Lab/cav-runtime-sdks/go` |
+| .NET 8+ | `dotnet add package BitLakeLab.Cav.Runtime` |
+| C, C++17 | archives on the [releases](https://github.com/Bit-Lake-Lab/cav-runtime-sdks/releases) |
 
 ## Working on this repository
 
@@ -162,5 +203,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how to propose changes, and
 
 ## Licence
 
-The Kotlin code, scripts and documentation: [Apache-2.0](LICENSE) ([NOTICE](NOTICE)). The CAVS
-Mesh runtime binaries: [LICENSE-BINARIES.md](LICENSE-BINARIES.md).
+The Kotlin code, scripts and documentation: [Apache-2.0](LICENSE) ([NOTICE](NOTICE)). The runtime
+binaries: [LICENSE-BINARIES.md](LICENSE-BINARIES.md). Each model has its publisher's licence.

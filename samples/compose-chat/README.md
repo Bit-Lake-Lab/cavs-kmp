@@ -15,8 +15,9 @@ model downloading and loading, and chats with it, the answer streaming in.
 ## What you need
 
 - A model source: a CAVS DB repository that holds models, reachable by URL (or a local path on
-  the desktop). There is no public one yet; see
-  [How it works](../../docs/HOW_IT_WORKS.md#where-models-come-from).
+  the desktop). The sample reads a source, not the catalog. To try models without a source of
+  your own, use the catalog as in the [README's quick start](../../README.md#quick-start).
+  See [How it works](../../docs/HOW_IT_WORKS.md#where-models-come-from).
 - JDK 17 or later (21 recommended); the Android SDK for Android; Xcode 16 or later for iOS.
 - The SDK. By default the sample builds this repository's modules from source (Gradle's
   composite build), so it needs the runtime's binaries in this checkout once:
@@ -26,9 +27,9 @@ model downloading and loading, and chats with it, the answer streaming in.
   ```
 
   To build against published artifacts instead, as an app outside this repository does, set
-  `cavs.sdk=maven` (and `cavs.sdk.version`) in `gradle.properties`; the sample then reads
-  `mavenLocal()` and GitHub Packages (`gpr.user` / `gpr.key` in `~/.gradle/gradle.properties`, or
-  `GITHUB_ACTOR` / `GITHUB_TOKEN`). See [Getting started](../../docs/GETTING_STARTED.md).
+  `cavs.sdk=maven` (and `cavs.sdk.version`, 0.2.0 or later) in `gradle.properties`. The sample
+  then reads `mavenLocal()` first and Maven Central; no token is needed. See
+  [Getting started](../../docs/GETTING_STARTED.md).
 
 ## Desktop
 

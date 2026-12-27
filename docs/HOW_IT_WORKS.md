@@ -44,15 +44,14 @@ catalog, for instance), from the source each time.
 
 `MeshConfig.token` is sent as a bearer token when the source asks for one.
 
-**There is no public model source yet.** BitLake Lab plans hosted distribution of the models its
-apps use; until it is live, an app needs a source of its own: a CAVS DB server with the models
-imported into it. Setting one up is not part of this SDK.
+**Without a model source of your own, use a catalog** (next section).
+`MeshConfig.catalog = "https://cavchat-api.bitlakelab.com/v1/models/catalog"` is Bit Lake Lab's signed catalog, the one CavChat uses. It
+lists hundreds of models by id, and their weights come from their publishers, not from a server
+of yours. `source` then only has to be a path; nothing needs to be there. A CAVS DB server of
+your own is for models you serve yourself; setting one up is not part of this SDK.
 
-[IA Gallery](https://bitlakelab.com), BitLake Lab's app built on this SDK, works this way: its
-builds carry the URL of a CAVS DB server (a "hub") that holds the models in its catalog, and its
-settings let the user point it at another one. Development builds point at a server on the
-developer's machine (`http://127.0.0.1:8787`, or `http://10.0.2.2:8787` from the Android
-emulator). Nothing in the SDK is tied to a particular server.
+[CavChat](https://cavchat.bitlakelab.com), Bit Lake Lab's app built on this SDK, works this
+way. Nothing in the SDK is tied to a particular catalog or server.
 
 ### Models from a catalog (from 0.1.10)
 

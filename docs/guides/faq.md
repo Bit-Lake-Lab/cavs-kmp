@@ -10,16 +10,18 @@ from there. Prompts, images, sounds and answers are processed on the device and 
 anywhere. The SDK collects no analytics.
 
 **Do I need a server?**
-To download models, a model source: a CAVS DB server or, on desktops, a repository on disk.
-There is no public one yet ([Where models come from](../HOW_IT_WORKS.md#where-models-come-from)).
-Once a model is on the device, it runs without the network.
+No. With `MeshConfig.catalog = "https://cavchat-api.bitlakelab.com/v1/models/catalog"`, models are downloaded from their publishers (Ollama,
+Hugging Face) and checked against Bit Lake Lab's signed catalog. A CAVS DB server, or on
+desktops a repository on disk, is only for models you serve yourself
+([Where models come from](../HOW_IT_WORKS.md#where-models-come-from)). Once a model is on the
+device, it runs without the network.
 
 **Can I bundle a model inside the app?**
 Not yet; models are downloaded on first use. A Gradle plugin for it is on the
 [roadmap](../ROADMAP.md).
 
 **Which models run?**
-What the source has and the runtime's engine supports: Gemma 3 and 4 (with images and sound),
+What the catalog lists (or your source holds) and the runtime's engine supports: Gemma 3 and 4 (with images and sound),
 Gemma 3n, FunctionGemma, EmbeddingGemma, SmolLM2, Parakeet TDT (speech to text), Kokoro, Pocket
 TTS and Phonon (text to speech), and MediaPipe's interactive segmenter, among others.
 
