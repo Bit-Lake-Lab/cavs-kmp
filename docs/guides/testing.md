@@ -34,11 +34,11 @@ such a source ([samples/compose-chat](../../samples/compose-chat#tests)).
 
 | Command | What | Needs |
 | --- | --- | --- |
-| `./gradlew :models:check` | the catalog: JVM, Android unit, iOS simulator, lint | a booted simulator for the iOS part |
-| `./gradlew :mesh:jvmTest` | the JSON mapping; the runtime scenarios when configured | the binaries; a model source for the scenarios |
-| `./gradlew :mesh:iosSimulatorArm64Test` | the same on the iOS simulator | a booted simulator named by `cavs.ios.simulator` |
-| `./gradlew :mesh:connectedAndroidTest` | the same on a device or emulator | a device; arguments below |
-| `./gradlew :compose:jvmTest` | the Compose state holders and the chat list | nothing |
+| `./gradlew :cav-models:check` | the catalog: JVM, Android unit, iOS simulator, lint | a booted simulator for the iOS part |
+| `./gradlew :cav-runtime:jvmTest` | the JSON mapping; the runtime scenarios when configured | the binaries; a model source for the scenarios |
+| `./gradlew :cav-runtime:iosSimulatorArm64Test` | the same on the iOS simulator | a booted simulator named by `cavs.ios.simulator` |
+| `./gradlew :cav-runtime:connectedAndroidTest` | the same on a device or emulator | a device; arguments below |
+| `./gradlew :cav-compose:jvmTest` | the Compose state holders and the chat list | nothing |
 
 `cavs.ios.simulator` in `gradle.properties` names the simulator (`-Pcavs.ios.simulator=<name>`
 for another).
@@ -82,7 +82,7 @@ export CAVS_KMP_TEST_TOKEN="$(cat <token file>)"   # read it where it is used; d
 export CAVS_KMP_TEST_REQUIRES="signed-by <hex key>"
 export CAVS_KMP_TEST_MODEL=smollm2-135m-instruct@v1
 export CAVS_KMP_TEST_GEMMA4=gemma-4-e2b-it@v1
-./gradlew :mesh:jvmTest :mesh:iosSimulatorArm64Test
+./gradlew :cav-runtime:jvmTest :cav-runtime:iosSimulatorArm64Test
 ```
 
 Android: forward the port, then pass the same names as instrumentation arguments. `am
@@ -92,7 +92,7 @@ test turns `+` back into a space). The device test runs the core path with
 
 ```sh
 adb -s emulator-5554 reverse tcp:8791 tcp:8791   # or use http://10.0.2.2:8791 on an emulator
-ANDROID_SERIAL=emulator-5554 ./gradlew :mesh:connectedAndroidTest \
+ANDROID_SERIAL=emulator-5554 ./gradlew :cav-runtime:connectedAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.CAVS_KMP_TEST_SOURCE=http://127.0.0.1:8791 \
   -Pandroid.testInstrumentationRunnerArguments.CAVS_KMP_TEST_TOKEN="$(cat <token file>)" \
   -Pandroid.testInstrumentationRunnerArguments.CAVS_KMP_TEST_REQUIRES=signed-by+<hex key> \

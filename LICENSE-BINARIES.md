@@ -9,15 +9,15 @@ That licence does **not** cover the prebuilt CAVS Mesh runtime binaries:
 
 | file | where it ships |
 |---|---|
-| `libmesh_ffi.so` (`arm64-v8a`, `x86_64`) | the `mesh-android` AAR, the `android` natives bundle |
-| `libmesh_ffi.dylib`, `libmesh_ffi.so`, `mesh_ffi.dll` (desktop) | the `mesh-jvm` jar, the `jvm` natives bundle |
-| `libmesh_ffi.a` (`ios-arm64`, `ios-simulator-arm64`) | the `mesh-ios*` klibs, the `ios` natives bundle |
+| `libmesh_ffi.so` (`arm64-v8a`, `x86_64`) | the `cav-runtime-android` AAR, the `android` natives bundle |
+| `libmesh_ffi.dylib`, `libmesh_ffi.so`, `mesh_ffi.dll` (desktop) | the `cav-runtime-jvm` jar, the `jvm` natives bundle |
+| `libmesh_ffi.a` (`ios-arm64`, `ios-simulator-arm64`) | the `cav-runtime-ios*` klibs, the `ios` natives bundle |
 
 The runtime is proprietary software of BitLake Lab. It is distributed in binary form only; its
 source code is not published.
 
 The binaries are redistributed only inside applications built with this SDK (the
-`com.bitlakelab.cavs` artifacts, or this repository built with the natives bundle from its
+`com.bitlakelab:cav-runtime` artifacts, `com.bitlakelab.cavs:mesh` before 0.2.0, or this repository built with the natives bundle from its
 GitHub Releases).
 
 The C header `cavs_mesh.h` describes the runtime's interface so that this SDK can call it.

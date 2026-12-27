@@ -31,6 +31,11 @@ dependencyResolutionManagement {
     }
 }
 
-include(":mesh")
-include(":models")
-include(":compose")
+// Published as com.bitlakelab:cav-runtime, :cav-models and :cav-compose; the folders keep
+// their names.
+include(":cav-runtime")
+project(":cav-runtime").projectDir = file("mesh")
+include(":cav-models")
+project(":cav-models").projectDir = file("models")
+include(":cav-compose")
+project(":cav-compose").projectDir = file("compose")

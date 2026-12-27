@@ -29,7 +29,7 @@ val sdkVersionSource = tasks.register("generateSdkVersion") {
         f.parentFile.mkdirs()
         f.writeText(
             "package com.bitlakelab.cavs.mesh\n\n" +
-                "/** The version of this SDK (com.bitlakelab.cavs:mesh). */\n" +
+                "/** The version of this SDK (com.bitlakelab:cav-runtime). */\n" +
                 "const val SDK_VERSION: String = \"$v\"\n",
         )
     }

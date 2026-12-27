@@ -37,8 +37,8 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation("com.bitlakelab.cavs:mesh:$sdk")
-            implementation("com.bitlakelab.cavs:compose:$sdk")
+            implementation("com.bitlakelab:cav-runtime:$sdk")
+            implementation("com.bitlakelab:cav-compose:$sdk")
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)

@@ -6,6 +6,32 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
+Runtime `9db8843` (0.9.21), as in 0.1.30. The API and the natives are 0.1.30's.
+
+### Changed
+
+- New coordinates. The SDK is now one of the CAV Runtime SDKs; the same runtime is also
+  available for Python, Node.js, C and C++ in
+  [cav-runtime-sdks](https://github.com/Bit-Lake-Lab/cav-runtime-sdks):
+
+  | up to 0.1.30 | from 0.2.0 |
+  |---|---|
+  | `com.bitlakelab.cavs:mesh` | `com.bitlakelab:cav-runtime` |
+  | `com.bitlakelab.cavs:models` | `com.bitlakelab:cav-models` |
+  | `com.bitlakelab.cavs:compose` | `com.bitlakelab:cav-compose` |
+
+  The per-target artifacts follow, for instance `cav-runtime-android` and `cav-runtime-jvm`.
+  Only the coordinates change. The Kotlin packages and classes stay the same, for instance
+  `com.bitlakelab.cavs.mesh.CavsMesh`. Moving to 0.2.0 means editing the build files only.
+- The Gradle projects are named after the artifacts (`:cav-runtime`, `:cav-models`,
+  `:cav-compose`); their folders keep their names.
+
+### Fixed
+
+- Getting started: the Maven Central section was headed "GitHub Packages".
+
 ## [0.1.30] - 2026-12-27
 
 Runtime `9db8843` (0.9.21), as in 0.1.29. The API and the natives are 0.1.29's.

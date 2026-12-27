@@ -54,7 +54,7 @@ subprojects {
                 }
                 sourceLink {
                     localDirectory.set(file("src"))
-                    remoteUrl("$repoUrl/tree/main/${project.name}/src")
+                    remoteUrl("$repoUrl/tree/main/${project.projectDir.name}/src")
                     remoteLineSuffix.set("#L")
                 }
             }
@@ -109,8 +109,8 @@ subprojects {
             }
             artifact(javadocJar)
             pom {
-                name.set(provider { "CAVS KMP ${project.name}" })
-                description.set(provider { project.description ?: "CAVS KMP SDK: ${project.name}" })
+                name.set(provider { "CAV Runtime for Kotlin Multiplatform: ${project.name}" })
+                description.set(provider { project.description ?: "CAV Runtime SDK: ${project.name}" })
                 url.set(repoUrl)
                 inceptionYear.set("2026")
                 licenses {
@@ -119,9 +119,9 @@ subprojects {
                         url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
                         distribution.set("repo")
                     }
-                    if (project.name == "mesh") {
+                    if (project.name == "cav-runtime") {
                         license {
-                            name.set("CAVS Mesh runtime binaries (proprietary; draft terms)")
+                            name.set("CAV Runtime binaries (proprietary; draft terms)")
                             url.set("$repoUrl/blob/main/LICENSE-BINARIES.md")
                             distribution.set("repo")
                             comments.set("The native libraries inside this artifact are not covered by the Apache License.")

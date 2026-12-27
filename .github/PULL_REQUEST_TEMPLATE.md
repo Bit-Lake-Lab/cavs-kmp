@@ -4,7 +4,7 @@
 
 ## How it was checked
 
-<!-- The commands you ran and what they showed, e.g. ./gradlew :mesh:jvmTest, a sample run. -->
+<!-- The commands you ran and what they showed, e.g. ./gradlew :cav-runtime:jvmTest, a sample run. -->
 
 ## Checklist
 

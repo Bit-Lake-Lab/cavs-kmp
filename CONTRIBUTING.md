@@ -21,7 +21,7 @@ The Gradle wrapper (`./gradlew`) downloads the right Gradle version.
 
 ```sh
 git clone <this repository> && cd cavs-kmp
-./gradlew :models:jvmTest :mesh:jvmTest :compose:jvmTest   # compiles and runs the unit tests
+./gradlew :cav-models:jvmTest :cav-runtime:jvmTest :cav-compose:jvmTest   # compiles and runs the unit tests
 ```
 
 That works on a fresh clone: without the runtime's binaries everything compiles, and the tests
@@ -41,19 +41,19 @@ gitignored; never commit them.
 
 | command | what it runs | needs |
 |---|---|---|
-| `./gradlew :models:jvmTest` | the catalog, `DeviceFit` | nothing |
-| `./gradlew :mesh:jvmTest` | the JSON mapping; the runtime scenarios when configured | the binaries and a model source for the scenarios |
-| `./gradlew :compose:jvmTest` | the Compose state holders and the chat list (desktop UI tests) | nothing |
+| `./gradlew :cav-models:jvmTest` | the catalog, `DeviceFit` | nothing |
+| `./gradlew :cav-runtime:jvmTest` | the JSON mapping; the runtime scenarios when configured | the binaries and a model source for the scenarios |
+| `./gradlew :cav-compose:jvmTest` | the Compose state holders and the chat list (desktop UI tests) | nothing |
 | `cd samples/compose-chat && ./gradlew :composeApp:jvmTest` | the sample's first screen; the whole sample against a model source when configured | the binaries and a model source for the end-to-end test |
-| `./gradlew :mesh:iosSimulatorArm64Test` | the same on an iOS simulator | macOS, a booted simulator named by `cavs.ios.simulator` |
-| `./gradlew :mesh:connectedAndroidTest` | the same on an Android device or emulator | a device |
+| `./gradlew :cav-runtime:iosSimulatorArm64Test` | the same on an iOS simulator | macOS, a booted simulator named by `cavs.ios.simulator` |
+| `./gradlew :cav-runtime:connectedAndroidTest` | the same on an Android device or emulator | a device |
 
 The runtime scenarios pull real models from a model source (a CAVS DB repository) named by
 environment variables; [docs/guides/testing.md](docs/guides/testing.md) lists them.
 
 Before you open a pull request, run at least the `jvmTest` tasks above, and compile the
-targets your change touches (`./gradlew :mesh:compileKotlinIosSimulatorArm64` on a Mac,
-`./gradlew :mesh:assembleRelease` for Android).
+targets your change touches (`./gradlew :cav-runtime:compileKotlinIosSimulatorArm64` on a Mac,
+`./gradlew :cav-runtime:assembleRelease` for Android).
 
 ## Change the code
 
