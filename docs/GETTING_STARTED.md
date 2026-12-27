@@ -257,16 +257,23 @@ CocoaPods / SwiftPM export from the Kotlin plugin).
 ## A first call
 
 ```kotlin
-val mesh = CavsMesh.open(MeshConfig(dataDir = dataDir, source = "https://models.example.com"))
+val mesh = CavsMesh.open(MeshConfig(
+    dataDir = dataDir,
+    source = "$dataDir/source",
+    catalog = "https://cavchat-api.bitlakelab.com/v1/models/catalog",
+))
 
-mesh.ensure("gemma-3-1b-it").collect { e ->
+mesh.ensure("smollm-135m").collect { e ->
     if (e is EnsureEvent.Progress) println("${e.phase} ${e.done}/${e.total}")
 }
-val answer = mesh.chat("gemma-3-1b-it", ChatRequest(listOf(ChatMessage.user("Hello!"))))
+val answer = mesh.chat("smollm-135m", ChatRequest(listOf(ChatMessage.user("Hello!")), maxTokens = 64))
 println(answer.text)
 mesh.close()
 ```
 
-`source` is the model source the app reads; there is no public one yet (see
-[Where models come from](HOW_IT_WORKS.md#where-models-come-from)). Next:
+`catalog` is Bit Lake Lab's signed model catalog, the one CavChat uses. With it, a model is
+named by its catalog id and downloaded from its publisher (Ollama or Hugging Face). `source`
+must still name a model source; with the catalog alone, any path will do (nothing needs to be
+there). To serve your own models, `source` names a CAVS DB repository
+([Where models come from](HOW_IT_WORKS.md#where-models-come-from)). Next:
 [How it works](HOW_IT_WORKS.md), then the [guides](guides/).
