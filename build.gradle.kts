@@ -131,7 +131,10 @@ subprojects {
                 developers {
                     developer {
                         id.set("bitlakelab")
-                        name.set("BitLake Lab")
+                        name.set("Bit Lake Lab")
+                        email.set("admin@bitlakelab.com")
+                        organization.set("Bit Lake Lab LLC")
+                        organizationUrl.set("https://bitlakelab.com")
                         url.set("https://bitlakelab.com")
                     }
                 }

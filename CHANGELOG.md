@@ -6,6 +6,19 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.1.30] - 2026-12-27
+
+Runtime `9db8843` (0.9.21), as in 0.1.29. The API and the natives are 0.1.29's.
+
+### Changed
+
+- Published on Maven Central: `mavenCentral()` is enough, with no token. The coordinates do not
+  change (`com.bitlakelab.cavs:<module>`). Versions up to 0.1.29 stay in GitHub Packages only.
+- Artifacts are signed with Bit Lake Lab's key (`129E676353E88CEC8BBF92D875C182E6AA661F67`), and
+  the POMs name Bit Lake Lab (admin@bitlakelab.com) as the developer.
+- The POMs' project, SCM and issue URLs point at Bit-Lake-Lab/cavs-kmp. So does
+  `scripts/fetch-natives.sh` by default.
+
 ## [0.1.29] - 2026-12-23
 
 Runtime `9db8843` (0.9.21). The API is 0.1.28's; the natives carry the fix.

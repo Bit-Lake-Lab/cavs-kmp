@@ -25,10 +25,24 @@ The examples use `0.1.29`; use the newest version in the [changelog](../CHANGELO
 
 ### GitHub Packages
 
-Every release is published to this repository's GitHub Packages. GitHub Packages asks for a
-token even to read: a personal access token with `read:packages` (and, while the repository is
-private, access to it). `gh auth token` prints one when `gh` is logged in with that scope;
-`gh auth refresh -s read:packages` adds the scope.
+Every release from 0.1.30 is on Maven Central, signed by Bit Lake Lab (key
+`129E676353E88CEC8BBF92D875C182E6AA661F67`). `mavenCentral()` is enough; no token is needed:
+
+```kotlin
+// settings.gradle.kts
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+```
+
+### GitHub Packages
+
+Versions up to 0.1.29 are only in this repository's GitHub Packages, which asks for a token even
+to read: a personal access token with `read:packages`. `gh auth token` prints one when `gh` is
+logged in with that scope; `gh auth refresh -s read:packages` adds the scope.
 
 ```kotlin
 // settings.gradle.kts
@@ -55,16 +69,6 @@ Put the user and token in `~/.gradle/gradle.properties`, never in the project:
 gpr.user=<your GitHub user>
 gpr.key=<a token with read:packages>
 ```
-
-or pass them per build: `GITHUB_ACTOR=<user> GITHUB_TOKEN=$(gh auth token) ./gradlew build`. On
-GitHub Actions, the workflow's `GITHUB_TOKEN` reads packages of the same repository; for another
-repository, grant it access in the package's settings.
-
-### Maven Central (planned)
-
-Publishing to Maven Central is prepared but has not happened. When it does, `mavenCentral()`
-alone will be enough and no token will be needed; the coordinates stay the same. See
-[Publishing](PUBLISHING.md).
 
 ### mavenLocal
 

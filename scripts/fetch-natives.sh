@@ -24,7 +24,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=scripts/lib/natives.sh
 . "$root/scripts/lib/natives.sh"
 
-repo="${CAVS_KMP_REPO:-orelvis15/cavs-kmp}"
+repo="${CAVS_KMP_REPO:-Bit-Lake-Lab/cavs-kmp}"
 version=""
 from=""
 any_commit=0

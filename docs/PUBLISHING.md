@@ -2,7 +2,7 @@
 
 A release of the SDK is:
 
-1. the artifacts of every module in GitHub Packages (and, later, Maven Central);
+1. the artifacts of every module on Maven Central (from 0.1.30) and in GitHub Packages;
 2. a git tag `v<version>` on `main`;
 3. a GitHub Release with the [CHANGELOG](../CHANGELOG.md) entry and the runtime's binaries
    (`scripts/package-natives.sh`), which `scripts/fetch-natives.sh` downloads.
@@ -24,6 +24,7 @@ From a clean checkout of the release commit on `main`:
 ```sh
 GITHUB_ACTOR=<user> GITHUB_TOKEN=$(gh auth token) \
   scripts/publish.sh                                   # every publication, then every file checked
+./gradlew centralBundle                                # signed; upload it as in "Maven Central" below
 scripts/package-natives.sh build/natives-bundle        # the release's archives and SHA256SUMS
 git tag -a v<version> -m "cavs-kmp <version>" && git push origin v<version>
 gh release create v<version> --verify-tag --title "cavs-kmp <version>" \
@@ -69,23 +70,32 @@ as Gradle properties, from the environment or from `~/.gradle/gradle.properties`
 Or `-Pcavs.signing.gpg=true` signs with the local `gpg` agent (`signing.gnupg.keyName` names the
 key). With a key, every publication gets `.asc` signatures, whatever repository it goes to.
 
-## Maven Central (planned)
+## Maven Central
 
-Not set up yet: see [OPEN_SOURCE_CHECKLIST.md](OPEN_SOURCE_CHECKLIST.md) (namespace, key,
-whether the runtime binaries may be published there). The build is ready for it:
+From 0.1.30 every release also goes to Maven Central, in the `com.bitlakelab` namespace of Bit
+Lake Lab's Central Portal account (verified by the TXT record on bitlakelab.com). The build:
 
-- every POM carries the name, description, URL, licences (Apache-2.0; the `mesh` artifacts also
-  list the runtime binaries' terms), developer (BitLake Lab), SCM and issue tracker;
-- every publication has a sources jar and a javadoc jar (empty: the API reference is the Dokka
+- gives every POM the name, description, URL, licences (Apache-2.0; the `mesh` artifacts also
+  list the runtime binaries' terms), developer (Bit Lake Lab), SCM and issue tracker;
+- gives every publication a sources jar and a javadoc jar (empty: the API reference is the Dokka
   site below);
-- `./gradlew centralBundle` publishes every module, signed, into `build/central-bundle/` and zips
-  it into `build/distributions/cavs-kmp-<version>-central-bundle.zip`. It fails if anything is
+- with `./gradlew centralBundle`, publishes every module, signed, into `build/central-bundle/` and
+  zips it into `build/distributions/cavs-kmp-<version>-central-bundle.zip`. It fails if anything is
   unsigned. It uploads nothing.
 
-Uploading that bundle, once the namespace exists, is a manual step: the Central Portal's
-"Publish component" page, or its publisher API with a Portal user token
-(`POST https://central.sonatype.com/api/v1/publisher/upload`, form field `bundle`). Review the
-deployment in the Portal before releasing it: a version on Maven Central can never be changed or
+Sign with Bit Lake Lab's key (`129E676353E88CEC8BBF92D875C182E6AA661F67`, "Bit Lake Lab
+<admin@bitlakelab.com>"; its public half is on keyserver.ubuntu.com and keys.openpgp.org), given
+as the `signingInMemoryKey*` properties above. Then upload the bundle with a Portal user token:
+
+```sh
+curl -fsS -H "Authorization: Bearer $(printf '%s:%s' "$USER" "$PASS" | base64)" \
+  -F bundle=@build/distributions/cavs-kmp-<version>-central-bundle.zip \
+  "https://central.sonatype.com/api/v1/publisher/upload?publishingType=USER_MANAGED&name=cavs-kmp-<version>"
+```
+
+It answers a deployment id. `POST /api/v1/publisher/status?id=<id>` reports `VALIDATED` (or the
+problems it found); review the deployment in the Portal, then publish it there or with
+`POST /api/v1/publisher/deployment/<id>`. A version on Maven Central can never be changed or
 removed.
 
 ## API reference

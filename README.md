@@ -37,13 +37,8 @@ Details, versions and what is not supported: [Compatibility](docs/COMPATIBILITY.
    yet, so you need access to one; see
    [Where models come from](docs/HOW_IT_WORKS.md#where-models-come-from).
 
-2. **The repository.** The artifacts are in this repository's GitHub Packages, which needs a
-   token with `read:packages` even to read. In `~/.gradle/gradle.properties`:
-
-   ```properties
-   gpr.user=<your GitHub user>
-   gpr.key=<a token with read:packages>
-   ```
+2. **The repository.** From 0.1.30 the artifacts are on Maven Central, so `mavenCentral()` is
+   enough and no token is needed:
 
    ```kotlin
    // settings.gradle.kts
@@ -51,16 +46,12 @@ Details, versions and what is not supported: [Compatibility](docs/COMPATIBILITY.
        repositories {
            google()
            mavenCentral()
-           maven("https://maven.pkg.github.com/Bit-Lake-Lab/cavs-kmp") {
-               content { includeGroup("com.bitlakelab.cavs") }
-               credentials {
-                   username = providers.gradleProperty("gpr.user").get()
-                   password = providers.gradleProperty("gpr.key").get()
-               }
-           }
        }
    }
    ```
+
+   Versions up to 0.1.29 are only in this repository's GitHub Packages; see
+   [Getting started](docs/GETTING_STARTED.md#github-packages).
 
 3. **The dependency.**
 
@@ -69,7 +60,7 @@ Details, versions and what is not supported: [Compatibility](docs/COMPATIBILITY.
    kotlin {
        sourceSets {
            commonMain.dependencies {
-               implementation("com.bitlakelab.cavs:mesh:0.1.29")
+               implementation("com.bitlakelab.cavs:mesh:0.1.30")
            }
        }
    }
