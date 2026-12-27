@@ -2,7 +2,7 @@
 
 A release of the SDK is:
 
-1. the artifacts of every module in GitHub Packages (and, later, Maven Central);
+1. the artifacts of every module on Maven Central (from 0.1.30) and in GitHub Packages;
 2. a git tag `v<version>` on `main`;
 3. a GitHub Release with the [CHANGELOG](../CHANGELOG.md) entry and the runtime's binaries
    (`scripts/package-natives.sh`), which `scripts/fetch-natives.sh` downloads.
@@ -24,6 +24,7 @@ From a clean checkout of the release commit on `main`:
 ```sh
 GITHUB_ACTOR=<user> GITHUB_TOKEN=$(gh auth token) \
   scripts/publish.sh                                   # every publication, then every file checked
+./gradlew centralBundle                                # signed; upload it as in "Maven Central" below
 scripts/package-natives.sh build/natives-bundle        # the release's archives and SHA256SUMS
 git tag -a v<version> -m "cavs-kmp <version>" && git push origin v<version>
 gh release create v<version> --verify-tag --title "cavs-kmp <version>" \
