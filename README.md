@@ -13,9 +13,9 @@ mesh.chatStream("gemma-3-1b-it", ChatRequest(listOf(ChatMessage.user("Hi!"))))
 
 | Module | Artifact | What |
 | --- | --- | --- |
-| `mesh` | `com.bitlakelab.cavs:mesh` | the CAVS Mesh runtime: models pulled from a model source, verified, cached and run on the device's CPU or GPU |
-| `models` | `com.bitlakelab.cavs:models` | the model catalog an app offers, and whether each model fits the device |
-| `compose` | `com.bitlakelab.cavs:compose` | Compose Multiplatform state for downloads and streaming chat, and a chat list that does not jump |
+| `mesh` | `com.bitlakelab:cav-runtime` | the CAVS Mesh runtime: models pulled from a model source, verified, cached and run on the device's CPU or GPU |
+| `models` | `com.bitlakelab:cav-models` | the model catalog an app offers, and whether each model fits the device |
+| `compose` | `com.bitlakelab:cav-compose` | Compose Multiplatform state for downloads and streaming chat, and a chat list that does not jump |
 
 The Kotlin code in this repository is Apache-2.0. The runtime it ships is a closed-source,
 prebuilt native library under [its own terms](LICENSE-BINARIES.md).
@@ -37,8 +37,8 @@ Details, versions and what is not supported: [Compatibility](docs/COMPATIBILITY.
    yet, so you need access to one; see
    [Where models come from](docs/HOW_IT_WORKS.md#where-models-come-from).
 
-2. **The repository.** From 0.1.30 the artifacts are on Maven Central, so `mavenCentral()` is
-   enough and no token is needed:
+2. **The repository.** The artifacts are on Maven Central, so `mavenCentral()` is enough and
+   no token is needed:
 
    ```kotlin
    // settings.gradle.kts
@@ -50,8 +50,9 @@ Details, versions and what is not supported: [Compatibility](docs/COMPATIBILITY.
    }
    ```
 
-   Versions up to 0.1.29 are only in this repository's GitHub Packages; see
-   [Getting started](docs/GETTING_STARTED.md#github-packages).
+   Before 0.2.0 the artifacts were `com.bitlakelab.cavs:mesh`, `:models` and `:compose` (0.1.30
+   on Maven Central, earlier versions only in GitHub Packages); see
+   [Getting started](docs/GETTING_STARTED.md#before-020).
 
 3. **The dependency.**
 
@@ -60,7 +61,7 @@ Details, versions and what is not supported: [Compatibility](docs/COMPATIBILITY.
    kotlin {
        sourceSets {
            commonMain.dependencies {
-               implementation("com.bitlakelab.cavs:mesh:0.1.30")
+               implementation("com.bitlakelab:cav-runtime:0.2.0")
            }
        }
    }
@@ -113,7 +114,7 @@ More, platform by platform (desktop JVM only, Android only, iOS frameworks, R8, 
 
 ```sh
 scripts/fetch-natives.sh                      # the runtime's binaries for this version, verified
-./gradlew :models:jvmTest :mesh:jvmTest :compose:jvmTest
+./gradlew :cav-models:jvmTest :cav-runtime:jvmTest :cav-compose:jvmTest
 ./gradlew publishToMavenLocal                 # to try a change in an app
 ```
 

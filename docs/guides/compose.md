@@ -1,12 +1,12 @@
 # Compose
 
-`com.bitlakelab.cavs:compose` is a small layer for Compose Multiplatform apps (Android, iOS,
+`com.bitlakelab:cav-compose` is a small layer for Compose Multiplatform apps (Android, iOS,
 desktop). It needs Compose Multiplatform 1.13 or later; on Android the app compiles against
 API 37.1. A complete app using it: [samples/compose-chat](../../samples/compose-chat).
 
 ```kotlin
 commonMain.dependencies {
-    implementation("com.bitlakelab.cavs:compose:0.1.8")
+    implementation("com.bitlakelab:cav-compose:0.2.0")
 }
 ```
 

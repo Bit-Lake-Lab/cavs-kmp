@@ -36,7 +36,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            api(project(":mesh"))
+            api(project(":cav-runtime"))
             api(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)

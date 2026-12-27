@@ -9,21 +9,28 @@ kind of project, and what each platform needs. For what the SDK does once it is 
 
 | Artifact | What | Depends on |
 | --- | --- | --- |
-| `com.bitlakelab.cavs:mesh` | the runtime: models pulled, verified and run on the device | `kotlinx-coroutines-core` |
-| `com.bitlakelab.cavs:models` | the model catalog an app offers, and whether a model fits the device | Ktor client, `kotlinx-serialization-json` |
-| `com.bitlakelab.cavs:compose` | Compose Multiplatform state holders and a chat list | `mesh`, Compose runtime, foundation, UI |
+| `com.bitlakelab:cav-runtime` | the runtime: models pulled, verified and run on the device | `kotlinx-coroutines-core` |
+| `com.bitlakelab:cav-models` | the model catalog an app offers, and whether a model fits the device | Ktor client, `kotlinx-serialization-json` |
+| `com.bitlakelab:cav-compose` | Compose Multiplatform state holders and a chat list | `cav-runtime`, Compose runtime, foundation, UI |
 
 They are Kotlin Multiplatform libraries: in `commonMain`, Gradle's module metadata picks the
 Android, desktop JVM or iOS variant for each target. The per-target artifacts exist too
-(`mesh-android`, `mesh-jvm`, `mesh-iosarm64`, `mesh-iossimulatorarm64`, and the same for the
+(`cav-runtime-android`, `cav-runtime-jvm`, `cav-runtime-iosarm64`, `cav-runtime-iossimulatorarm64`, and the same for the
 others) for builds that are not Kotlin Multiplatform. Each version pins one build of the runtime;
 see [Compatibility](COMPATIBILITY.md).
 
-The examples use `0.1.29`; use the newest version in the [changelog](../CHANGELOG.md).
+The examples use `0.2.0`; use the newest version in the [changelog](../CHANGELOG.md).
+
+### Before 0.2.0
+
+Up to 0.1.30 the same libraries were `com.bitlakelab.cavs:mesh`, `com.bitlakelab.cavs:models` and
+`com.bitlakelab.cavs:compose`. 0.2.0 renames the artifacts only: the Kotlin packages and classes
+(`com.bitlakelab.cavs.mesh.CavsMesh`...) do not change, so moving to 0.2.0 is a change of
+coordinates in the build files.
 
 ## Where the artifacts come from
 
-### GitHub Packages
+### Maven Central
 
 Every release from 0.1.30 is on Maven Central, signed by Bit Lake Lab (key
 `129E676353E88CEC8BBF92D875C182E6AA661F67`). `mavenCentral()` is enough; no token is needed:
@@ -40,7 +47,8 @@ dependencyResolutionManagement {
 
 ### GitHub Packages
 
-Versions up to 0.1.29 are only in this repository's GitHub Packages, which asks for a token even
+Versions up to 0.1.29 (`com.bitlakelab.cavs:*`) are only in this repository's GitHub Packages,
+which asks for a token even
 to read: a personal access token with `read:packages`. `gh auth token` prints one when `gh` is
 logged in with that scope; `gh auth refresh -s read:packages` adds the scope.
 
@@ -108,9 +116,9 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation("com.bitlakelab.cavs:mesh:0.1.29")
-            implementation("com.bitlakelab.cavs:models:0.1.29")     // if the app offers a catalog
-            implementation("com.bitlakelab.cavs:compose:0.1.29")    // if the UI is Compose Multiplatform
+            implementation("com.bitlakelab:cav-runtime:0.2.0")
+            implementation("com.bitlakelab:cav-models:0.2.0")     // if the app offers a catalog
+            implementation("com.bitlakelab:cav-compose:0.2.0")    // if the UI is Compose Multiplatform
         }
     }
 }
@@ -132,7 +140,7 @@ android {
 }
 
 dependencies {
-    implementation("com.bitlakelab.cavs:mesh:0.1.29")
+    implementation("com.bitlakelab:cav-runtime:0.2.0")
 }
 ```
 
@@ -153,7 +161,7 @@ android {
 plugins { kotlin("jvm") version "2.4.21" }
 
 dependencies {
-    implementation("com.bitlakelab.cavs:mesh:0.1.29")
+    implementation("com.bitlakelab:cav-runtime:0.2.0")
 }
 ```
 
@@ -168,7 +176,7 @@ kotlin {
         target.binaries.framework {
             baseName = "Shared"
             isStatic = true                        // dynamic works as well
-            export("com.bitlakelab.cavs:mesh:0.1.29") // only if Swift calls the SDK directly
+            export("com.bitlakelab:cav-runtime:0.2.0") // only if Swift calls the SDK directly
         }
     }
 }

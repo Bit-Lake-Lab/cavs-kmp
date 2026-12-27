@@ -2,7 +2,7 @@
 
 `mesh.catalog()` says what a model source has. An app that shows models to people usually needs
 more: a display name, a description, which features each model serves, sensible defaults, its
-licence, and whether it fits the device. That is the `models` module (`com.bitlakelab.cavs:models`).
+licence, and whether it fits the device. That is the `models` module (`com.bitlakelab:cav-models`).
 
 ## The catalog file
 
