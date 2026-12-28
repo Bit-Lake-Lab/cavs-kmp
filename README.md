@@ -80,7 +80,7 @@ Details, versions and what is not supported: [Compatibility](docs/COMPATIBILITY.
    kotlin {
        sourceSets {
            commonMain.dependencies {
-               implementation("com.bitlakelab:cav-runtime:0.2.0")
+               implementation("com.bitlakelab:cav-runtime:0.2.1")
            }
        }
    }

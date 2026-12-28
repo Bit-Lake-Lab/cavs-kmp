@@ -6,7 +6,7 @@ API 37.1. A complete app using it: [samples/compose-chat](../../samples/compose-
 
 ```kotlin
 commonMain.dependencies {
-    implementation("com.bitlakelab:cav-compose:0.2.0")
+    implementation("com.bitlakelab:cav-compose:0.2.1")
 }
 ```
 
