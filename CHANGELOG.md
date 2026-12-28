@@ -6,6 +6,16 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-28
+
+Runtime `9af52bf` (0.9.22). The API is 0.2.0's, and so are the models: what 0.2.0 installed
+stays installed.
+
+### Changed
+
+- The runtime's model store (CAVS DB) goes from 0.18 to 0.22, and with it the CAVS crates to
+  2.3.0. Nothing changes in how models are stored or read.
+
 ## [0.2.0] - 2026-12-27
 
 Runtime `9db8843` (0.9.21), as in 0.1.30. The API and the natives are 0.1.30's.
