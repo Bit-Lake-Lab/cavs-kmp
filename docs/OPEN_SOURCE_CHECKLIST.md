@@ -27,8 +27,7 @@ behaviour at the API level, never how the engine or the storage works inside.
 
 ## 2. Final licence terms
 
-- [ ] [LICENSE-BINARIES.md](../LICENSE-BINARIES.md) is a draft. Legal review writes the final
-  terms for redistributing the runtime binaries, and the draft marker goes.
+- [x] [LICENSE-BINARIES.md](../LICENSE-BINARIES.md): the final terms, version 1.0 (2026-12-28).
 - [ ] Confirm Apache-2.0 for the source and the copyright line in [NOTICE](../NOTICE)
   (the legal name of the copyright holder).
 - [ ] Test media: `mesh/src/commonTest/resources/media/remind-milk.wav` and the WAV inside

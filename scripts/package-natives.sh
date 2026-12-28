@@ -54,7 +54,7 @@ for p in android jvm ios; do
   fi
   mkdir -p "$bundle/include"
   cp "$root/mesh/src/nativeInterop/cinterop/cavs_mesh.h" "$bundle/include/cavs_mesh.h"
-  cp "$root/LICENSE-BINARIES.md" "$bundle/LICENSE-BINARIES.md"
+  cp "$root/LICENSE-BINARIES.md" "$root/THIRD-PARTY-NOTICES.txt" "$bundle/"
   echo "$pinned" > "$bundle/BUILT_FROM"
   (cd "$bundle" && find . -type f ! -name "SHA256SUMS.*" | sed 's|^\./||' | LC_ALL=C sort | while read -r f; do
     echo "$(natives_sha256 "$f")  $f"

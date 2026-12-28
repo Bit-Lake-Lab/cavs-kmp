@@ -80,7 +80,7 @@ Details, versions and what is not supported: [Compatibility](docs/COMPATIBILITY.
    kotlin {
        sourceSets {
            commonMain.dependencies {
-               implementation("com.bitlakelab:cav-runtime:0.2.1")
+               implementation("com.bitlakelab:cav-runtime:0.2.2")
            }
        }
    }
@@ -204,4 +204,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how to propose changes, and
 ## Licence
 
 The Kotlin code, scripts and documentation: [Apache-2.0](LICENSE) ([NOTICE](NOTICE)). The runtime
-binaries: [LICENSE-BINARIES.md](LICENSE-BINARIES.md). Each model has its publisher's licence.
+binaries: [LICENSE-BINARIES.md](LICENSE-BINARIES.md). You may use them free of charge, commercially
+too, and ship them unmodified inside your applications, with the
+[third-party notices](THIRD-PARTY-NOTICES.txt). Each model has its publisher's licence.

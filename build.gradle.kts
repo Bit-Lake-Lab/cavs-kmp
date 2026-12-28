@@ -121,7 +121,7 @@ subprojects {
                     }
                     if (project.name == "cav-runtime") {
                         license {
-                            name.set("CAV Runtime binaries (proprietary; draft terms)")
+                            name.set("CAV Runtime binaries licence 1.0 (proprietary)")
                             url.set("$repoUrl/blob/main/LICENSE-BINARIES.md")
                             distribution.set("repo")
                             comments.set("The native libraries inside this artifact are not covered by the Apache License.")

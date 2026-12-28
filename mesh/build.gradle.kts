@@ -159,3 +159,8 @@ tasks.withType<KotlinNativeSimulatorTest>().configureEach {
     // simctl hands SIMCTL_CHILD_<name> to the test process as <name>.
     testEnv.forEach { k -> testValue(k)?.let { environment("SIMCTL_CHILD_$k", it) } }
 }
+
+/** The jar carries the desktop libraries, so their terms and notices travel with it. */
+tasks.named<Jar>("jvmJar") {
+    from(rootProject.files("LICENSE-BINARIES.md", "THIRD-PARTY-NOTICES.txt")) { into("META-INF/cav-runtime") }
+}
