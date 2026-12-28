@@ -9,7 +9,8 @@ Apache License, Version 2.0 (see LICENSE).
 The CAVS Mesh runtime binaries (libmesh_ffi.so, libmesh_ffi.dylib,
 mesh_ffi.dll, libmesh_ffi.a) that the published artifacts carry, and the
 natives bundles attached to this repository's releases, are not covered by
-the Apache License. Their terms are in LICENSE-BINARIES.md.
+the Apache License. Their terms are in LICENSE-BINARIES.md, and the third-party
+software inside them is listed in THIRD-PARTY-NOTICES.txt.
 
 The Gradle wrapper (gradlew, gradlew.bat, gradle/wrapper/) is part of Gradle,
 Copyright the original authors, licensed under the Apache License, Version 2.0.

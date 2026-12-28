@@ -11,6 +11,7 @@ version at run time; `SDK_VERSION` the SDK's.
 | 0.1.27 | `0ad5d9b` | 0.9.19 | yes | Laguna XS.2 under Ollama's names and with tool calls, LFM3-VL images through serve, Nemotron 3 puzzle models |
 | 0.1.28 | `9b4a729` | 0.9.20 | yes | Granite 3 tool calls; Qwen 3 Instruct 2507, Magistral Small 2506 and fenced-and-tagged calls fixed |
 | 0.2.1 | `9af52bf` | 0.9.22 | yes | The model store on CAVS DB 0.22 |
+| 0.2.2 | `9af52bf` | 0.9.22 | yes | Same runtime; the final terms of the binaries |
 | 0.1.30, 0.2.0 | `9db8843` | 0.9.21 | yes | On Maven Central; 0.2.0 renames the artifacts to `cav-*` |
 | 0.1.29 | `9db8843` | 0.9.21 | yes | Granite 3.1 and 3.2 bare JSON calls with their arguments first |
 | 0.1.26 | `8d6a175` | 0.9.18 | yes | Laguna XS.2, DeepSeek-OCR, Nemotron 3 Omni (text), LFM3, LFM3-VL, Muse Glimmer |

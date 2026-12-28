@@ -6,6 +6,23 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-28
+
+Runtime `9af52bf` (0.9.22), as in 0.2.1. No code change: the terms of the runtime binaries are
+final.
+
+### Changed
+
+- [LICENSE-BINARIES.md](LICENSE-BINARIES.md) is no longer a draft. You may use the binaries free of
+  charge, commercially too, and ship them unmodified inside your applications. The terms also apply
+  to the earlier versions that carry the draft.
+
+### Added
+
+- `THIRD-PARTY-NOTICES.txt`: the third-party software inside the binaries and its licences. The
+  desktop jar has it in `META-INF/cav-runtime`, and the natives bundles carry it. Include it, or
+  its text, with your application.
+
 ## [0.2.1] - 2026-12-28
 
 Runtime `9af52bf` (0.9.22). The API is 0.2.0's, and so are the models: what 0.2.0 installed
