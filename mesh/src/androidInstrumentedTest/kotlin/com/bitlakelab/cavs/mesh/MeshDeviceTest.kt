@@ -69,6 +69,19 @@ class MeshDeviceTest {
         }
     }
 
+    /** Decisions, an answer held to a schema and a strict call, on a catalog model that calls functions. */
+    @Test
+    fun structured(): Unit = runBlocking {
+        val dir = File(context.filesDir, "cavs-kmp-structured-${System.nanoTime()}")
+        val setup = TestSetup.from(dir.absolutePath) { name -> args.getString(name) }
+        assumeTrue("needs CAVS_KMP_TEST_CATALOG and CAVS_KMP_TEST_CATALOG_MODEL", setup.catalogReady)
+        try {
+            CavsMesh.open(setup.catalogConfig()).use { MeshScenarios.structured(it, setup.catalogModel!!) }
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
     /** An image and a sound on Gemma 4 (CAVS_KMP_TEST_GEMMA4); the files are in the test APK. */
     @Test
     fun media(): Unit = runBlocking {

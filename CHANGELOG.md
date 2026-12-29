@@ -8,7 +8,7 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [0.2.3] - 2026-12-28
 
-Runtime `@SHORT@` (0.11.0), from 0.9.22. What earlier versions installed stays installed.
+Runtime `c316309` (0.11.0), from 0.9.22. What earlier versions installed stays installed.
 
 ### Added
 

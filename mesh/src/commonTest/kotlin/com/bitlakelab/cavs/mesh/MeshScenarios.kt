@@ -10,6 +10,10 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * What the integration tests need, from the environment (desktop, iOS simulator) or from
@@ -375,6 +379,60 @@ object MeshScenarios {
         assertTrue(back.bytesFetched > 0)
         assertTrue(mesh.chat(id, question).text.isNotBlank())
         mesh.remove(id)
+    }
+
+    /** Typed decisions, an answer held to a schema and a strict call, on the catalog's [model] (one that calls functions). */
+    suspend fun structured(mesh: CavsMesh, model: String) {
+        mesh.ensure(model).collect()
+        val decision = mesh.decide(
+            model,
+            state = "I was charged twice for the same invoice. I want my money back now!",
+            questions = mapOf(
+                "team" to Question.Choice("billing", "shipping"),
+                "angry" to Question.YesNo("Is the customer angry?"),
+                "urgency" to Question.Score(listOf("low", "medium", "high")),
+            ),
+        )
+        println("decide: ${decision.answers}")
+        val team = decision.answers["team"] as Answer.Choice
+        assertEquals("billing", team.choice)
+        assertEquals(setOf("billing", "shipping"), team.probabilities.keys)
+        assertTrue((decision.answers["angry"] as Answer.YesNo).probability in 0f..1f)
+        assertEquals(setOf("0", "1", "2"), (decision.answers["urgency"] as Answer.Score).probabilities.keys)
+
+        val schema = """{"type":"object","properties":{"name":{"type":"string"},"age":{"type":"integer"}},
+            "required":["name","age"],"additionalProperties":false}"""
+        val answer = mesh.chat(
+            model,
+            ChatRequest(
+                messages = listOf(ChatMessage.user("Ana is 34 years old. Who is she?")),
+                temperature = 0f,
+                maxTokens = 200,
+                responseFormat = ResponseFormat.JsonSchema(schema),
+            ),
+        )
+        println("schema: ${answer.text}")
+        val person = Json.parseToJsonElement(answer.text.trim()).jsonObject
+        assertEquals(setOf("name", "age"), person.keys)
+        assertEquals(34, person["age"]!!.jsonPrimitive.int)
+        val refused = ResponseFormat.JsonSchema("""{"type":"string","pattern":"^a+$"}""")
+        assertFailsWith<CavsMeshException> { mesh.chat(model, question.copy(responseFormat = refused)) }
+
+        val weather = ToolSpec(
+            "get_weather",
+            "The current weather in a city",
+            """{"type":"object","properties":{"city":{"type":"string"},"unit":{"enum":["celsius","fahrenheit"]}},
+                "required":["city","unit"],"additionalProperties":false}""",
+            strict = true,
+        )
+        val called = mesh.chat(
+            model,
+            ChatRequest(listOf(ChatMessage.user("What is the weather in Lisbon?")), temperature = 0f, maxTokens = 300, tools = listOf(weather)),
+        )
+        println("strict call: ${called.toolCalls}")
+        val arguments = Json.parseToJsonElement(called.toolCalls.first().argumentsJson).jsonObject
+        assertEquals(setOf("city", "unit"), arguments.keys)
+        assertTrue(arguments["unit"]!!.jsonPrimitive.content in setOf("celsius", "fahrenheit"))
     }
 
     /**
