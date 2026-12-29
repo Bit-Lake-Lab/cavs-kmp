@@ -25,6 +25,7 @@ internal interface NativeMesh {
     fun transcribe(model: String, request: String): String
     fun speak(model: String, request: String): String
     fun segment(model: String, request: String): String
+    fun decide(model: String, request: String): String
 }
 
 /** Open the runtime with its JSON configuration. */

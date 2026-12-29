@@ -181,6 +181,18 @@ char *cavs_mesh_speak(CavsMesh *mesh, const char *model, const char *request, ch
  * "image_ms" (0 when the picture is the last one's), "decode_ms"}, "mesh": {...}} */
 char *cavs_mesh_segment(CavsMesh *mesh, const char *model, const char *request, char **err);
 
+/* Typed decisions: a probability for every option, nothing generated (the System One API's
+ * shape). request: {"state": "..." | {...}, "images": ["data:image/png;base64,..."],
+ * "questions": {"<id>": {"type": "noul" | "choice" | "score", "instructions": "...",
+ * "criteria": {"option": "what it means" | null, ...} | ["lowest level", ...]}}}
+ * -> {"answers": {"<id>": {"type": "noul", "noul": 0.98} | {"type": "choice", "choice": "...",
+ * "probabilities": {...}, "confidence": 0.9} | {"type": "score", "score": 1.7, "legend": {...},
+ * "probabilities": {...}, "confidence": 0.6}}, "usage": {"input_tokens": N, "output_tokens": 0},
+ * "mesh": {...}}. A choice with "multiple": true answers {"choices": [...], "probabilities"}, and
+ * a question of type "entities" {"entities": [{"label", "text", "start", "end", "score"}]}, from
+ * the models that do. MESH-E-UNSUPPORTED from an engine that does not decide. */
+char *cavs_mesh_decide(CavsMesh *mesh, const char *model, const char *request, char **err);
+
 void cavs_mesh_free_string(char *s);
 void cavs_mesh_close(CavsMesh *mesh);
 

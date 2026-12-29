@@ -130,6 +130,7 @@ sealed interface EnsureEvent {
  *   thoughts for it and it answers (llama.cpp's `reasoning_budget`): -1 no limit, 0 no
  *   thoughts. Unset, the catalog entry's; else, with [maxTokens], what leaves a quarter of
  *   them (256 to 1024) for the answer; else none.
+ * @property responseFormat Holds the answer to JSON ([ResponseFormat]); `null` leaves it free.
  *
  * The penalties left `null` are the catalog entry's (its `sampling`), else none.
  */
@@ -153,7 +154,32 @@ data class ChatRequest(
     val frequencyPenalty: Float? = null,
     val repeatLastN: Int? = null,
     val reasoningBudget: Int? = null,
+    val responseFormat: ResponseFormat? = null,
 )
+
+/**
+ * What an answer is held to, a token at a time ([ChatRequest.responseFormat]): it is whole JSON
+ * unless [ChatRequest.maxTokens] or the context ends first. Needs a runtime with the
+ * `structured-output` feature.
+ */
+sealed interface ResponseFormat {
+    /** Any JSON object. */
+    data object JsonObject : ResponseFormat
+
+    /**
+     * What a JSON Schema describes.
+     *
+     * @property schemaJson The schema, as text; the answer's keys come in its order.
+     * @property strict Refuse a schema with a keyword that cannot be held (`pattern`…), instead
+     *   of leaving that keyword to the model.
+     * @property name A name for the schema.
+     */
+    data class JsonSchema(
+        val schemaJson: String,
+        val strict: Boolean = true,
+        val name: String = "answer",
+    ) : ResponseFormat
+}
 
 /**
  * One message of a conversation.
@@ -247,8 +273,15 @@ enum class ImageDetail {
  * @property name The function's name, as the model will call it.
  * @property description What it does, for the model.
  * @property parametersJson Its parameters as a JSON Schema object, as text.
+ * @property strict Hold the arguments of a call to [parametersJson], on the models that write
+ *   their calls as JSON after a marker (Qwen, Hermes, Mistral); the others are not held.
  */
-data class ToolSpec(val name: String, val description: String, val parametersJson: String)
+data class ToolSpec(
+    val name: String,
+    val description: String,
+    val parametersJson: String,
+    val strict: Boolean = false,
+)
 
 /**
  * A call the model made.
@@ -437,6 +470,78 @@ data class Stroke(val points: List<Point>, val brush: Brush = Brush.Positive)
  * @property coverage The share of pixels above one half.
  */
 class Mask(val width: Int, val height: Int, val alpha: ByteArray, val coverage: Float = 0f)
+
+/**
+ * A typed question for [CavsMesh.decide]: the model gives every option a probability and writes
+ * no text.
+ */
+sealed interface Question {
+    /** What to look at, beside the options; `null` when they say it all. */
+    val instructions: String?
+
+    /** A question answered yes or no. */
+    data class YesNo(override val instructions: String? = null) : Question
+
+    /**
+     * One of several options.
+     *
+     * @property options Each option, and what it means (`null`: its name says it).
+     * @property multiple Any number of them, for the decision models that answer so.
+     */
+    data class Choice(
+        val options: Map<String, String?>,
+        override val instructions: String? = null,
+        val multiple: Boolean = false,
+    ) : Question {
+        constructor(vararg options: String) : this(options.associateWith { null })
+    }
+
+    /**
+     * A place on a scale.
+     *
+     * @property levels The scale's levels, the lowest first.
+     */
+    data class Score(val levels: List<String>, override val instructions: String? = null) : Question
+}
+
+/** The answer to a [Question]. */
+sealed interface Answer {
+    /** @property probability That the answer is yes, 0 to 1. */
+    data class YesNo(val probability: Float) : Answer
+
+    /**
+     * @property choices The options chosen: one, but for [Question.Choice.multiple].
+     * @property probabilities Every option's.
+     * @property confidence How sure the model is, 0 to 1.
+     */
+    data class Choice(
+        val choices: List<String>,
+        val probabilities: Map<String, Float>,
+        val confidence: Float,
+    ) : Answer {
+        /** The option chosen; `null` when none was. */
+        val choice: String? get() = choices.firstOrNull()
+    }
+
+    /**
+     * @property score The place on the scale, from 0 (its lowest level), between levels too.
+     * @property probabilities Every level's, by its number.
+     * @property confidence How sure the model is, 0 to 1.
+     */
+    data class Score(
+        val score: Float,
+        val probabilities: Map<String, Float>,
+        val confidence: Float,
+    ) : Answer
+}
+
+/**
+ * What [CavsMesh.decide] answers.
+ *
+ * @property answers One [Answer] for each question, by the question's id.
+ * @property json The answer as the runtime returned it.
+ */
+data class Decision(val answers: Map<String, Answer>, val json: String)
 
 /**
  * The backend's model catalog ([CavsMesh.sourcesCatalog]), verified, with what is on this

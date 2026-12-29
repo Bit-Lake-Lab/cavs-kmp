@@ -6,6 +6,16 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+Needs a runtime of 0.10.0 or later for `decide`, and one with the `structured-output` feature for
+`responseFormat` and `strict`: the binaries of 0.9.22 have neither.
+
+### Added
+
+- `CavsMesh.decide`: typed decisions (`Question.YesNo`, `Choice`, `Score`), a probability for
+  every option and no text generated.
+- `ChatRequest.responseFormat`: answers held to JSON, or to a JSON Schema.
+- `ToolSpec.strict`: a call's arguments held to the function's parameters.
+
 ## [0.2.2] - 2026-12-28
 
 Runtime `9af52bf` (0.9.22), as in 0.2.1. No code change: the terms of the runtime binaries are
