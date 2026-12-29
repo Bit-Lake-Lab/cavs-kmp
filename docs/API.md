@@ -160,6 +160,8 @@ class CavsMesh : AutoCloseable {
                       speed: Float = 1f): Speech
     suspend fun segment(model: String, image: Part.Image, points: List<Point>): Mask
     suspend fun segment(model: String, image: Part.Image, strokes: List<Stroke>): Mask   // JVM name segmentStrokes
+    suspend fun decide(model: String, state: String, questions: Map<String, Question>,
+                       images: List<Part.Image> = emptyList()): Decision   // a probability for every option
     suspend fun resetSession(session: String)
     suspend fun deviceInfo(): DeviceInfo
     override fun close()
