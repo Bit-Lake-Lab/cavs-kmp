@@ -98,3 +98,40 @@ if (r.toolCalls.isNotEmpty()) {
 
 The model's own chat template renders the tools (Gemma 4, FunctionGemma); models without tool
 support ignore them or answer in text.
+
+## Answers in JSON
+
+`responseFormat` holds the answer to a JSON Schema, a token at a time:
+
+```kotlin
+val reply = mesh.chat(
+    "qwen3-4b",
+    ChatRequest(
+        messages = listOf(ChatMessage.user("Ana is 34 and lives in Madrid.")),
+        responseFormat = ResponseFormat.JsonSchema(
+            """{"type":"object","properties":{"name":{"type":"string"},"age":{"type":"integer"}},
+                "required":["name","age"],"additionalProperties":false}""",
+        ),
+    ),
+)
+```
+
+The text is whole JSON unless `maxTokens` or the context ends first. `ResponseFormat.JsonObject`
+takes any object. A schema with a keyword that cannot be held (`pattern`, `uniqueItems`…) is
+refused; with `strict = false` that keyword is left to the model.
+
+`ToolSpec(strict = true)` does the same for the arguments of a call, on the models that write
+their calls as JSON after a marker (Qwen, Hermes, Mistral).
+
+## Decisions
+
+`decide` asks typed questions and generates no text: every option gets a probability.
+
+```kotlin
+val d = mesh.decide(
+    "qwen3-4b",
+    state = "I was charged twice.",
+    questions = mapOf("team" to Question.Choice("billing", "shipping"), "angry" to Question.YesNo()),
+)
+val team = d.answers["team"] as Answer.Choice   // team.choice, team.probabilities
+```

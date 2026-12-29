@@ -6,6 +6,23 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-28
+
+Runtime `c316309` (0.11.0), from 0.9.22. What earlier versions installed stays installed.
+
+### Added
+
+- `CavsMesh.decide`: typed decisions (`Question.YesNo`, `Choice`, `Score`), a probability for
+  every option and no text generated.
+- `ChatRequest.responseFormat`: answers held to JSON, or to a JSON Schema.
+- `ToolSpec.strict`: a call's arguments held to the function's parameters, on the models that
+  write their calls as JSON after a marker (Qwen, Hermes, Mistral).
+
+### Fixed
+
+- Removing or updating a model gives back all of its disk space. A copy of the model's file was
+  left behind.
+
 ## [0.2.2] - 2026-12-28
 
 Runtime `9af52bf` (0.9.22), as in 0.2.1. No code change: the terms of the runtime binaries are

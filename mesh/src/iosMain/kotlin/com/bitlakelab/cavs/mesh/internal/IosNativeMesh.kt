@@ -7,6 +7,7 @@ import cnames.structs.CavsMesh
 import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_catalog
 import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_chat
 import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_chat_stream
+import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_decide
 import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_close
 import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_device_info
 import com.bitlakelab.cavs.mesh.cinterop.cavs_mesh_embed
@@ -116,6 +117,7 @@ internal class IosNativeMesh(private var handle: CPointer<CavsMesh>?) : NativeMe
     override fun transcribe(model: String, request: String): String = memScoped { call { cavs_mesh_transcribe(h(), model, request, it.ptr) } }
     override fun speak(model: String, request: String): String = memScoped { call { cavs_mesh_speak(h(), model, request, it.ptr) } }
     override fun segment(model: String, request: String): String = memScoped { call { cavs_mesh_segment(h(), model, request, it.ptr) } }
+    override fun decide(model: String, request: String): String = memScoped { call { cavs_mesh_decide(h(), model, request, it.ptr) } }
 }
 
 internal actual fun openNativeMesh(config: String): NativeMesh =

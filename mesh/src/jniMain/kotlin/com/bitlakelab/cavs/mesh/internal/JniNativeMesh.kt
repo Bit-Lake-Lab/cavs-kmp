@@ -45,6 +45,7 @@ internal class JniNativeMesh(private var handle: Long) : NativeMesh {
     override fun transcribe(model: String, request: String): String = jni("transcribe") { MeshJni.nativeTranscribe(handle, model, request) }
     override fun speak(model: String, request: String): String = jni("speak") { MeshJni.nativeSpeak(handle, model, request) }
     override fun segment(model: String, request: String): String = jni("segment") { MeshJni.nativeSegment(handle, model, request) }
+    override fun decide(model: String, request: String): String = jni("decide") { MeshJni.nativeDecide(handle, model, request) }
 }
 
 internal actual fun openNativeMesh(config: String): NativeMesh =

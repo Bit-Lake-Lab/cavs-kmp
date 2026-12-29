@@ -48,6 +48,12 @@ class MeshJvmTest {
     }
 
     @Test
+    fun structured() = runBlocking {
+        assumeTrue("needs CAVS_KMP_TEST_CATALOG and CAVS_KMP_TEST_CATALOG_MODEL (one that calls functions)", setup.catalogReady)
+        CavsMesh.open(setup.catalogConfig()).use { MeshScenarios.structured(it, setup.catalogModel!!) }
+    }
+
+    @Test
     fun reasoningBudget() = runBlocking {
         val model = setup.thinkingModel
         assumeTrue("needs CAVS_KMP_TEST_CATALOG and CAVS_KMP_TEST_THINKING_MODEL (a catalog model that thinks)", !setup.catalog.isNullOrBlank() && model != null)

@@ -11,6 +11,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -186,6 +187,54 @@ class CodecTest {
         assertEquals("AQID", tr["audio"]!!.jsonObject["data"]!!.jsonPrimitive.content)
         assertFalse(tr.containsKey("language"))
         assertEquals(JsonPrimitive(true), tr["timestamps"])
+    }
+
+    @Test
+    fun decisions() {
+        val req = parse(
+            Codec.decideRequest(
+                "I was charged twice.",
+                mapOf(
+                    "team" to Question.Choice("billing", "shipping"),
+                    "angry" to Question.YesNo("Is the customer angry?"),
+                    "urgency" to Question.Score(listOf("low", "high")),
+                ),
+                listOf(Part.Image(byteArrayOf(1), "image/png")),
+            ),
+        )
+        assertEquals("data:image/png;base64,AQ==", req["images"]!!.jsonArray[0].jsonPrimitive.content)
+        val questions = req["questions"]!!.jsonObject
+        assertEquals(listOf("billing", "shipping"), questions["team"]!!.jsonObject["criteria"]!!.jsonObject.keys.toList())
+        assertEquals("noul", questions["angry"]!!.jsonObject["type"]!!.jsonPrimitive.content)
+        assertEquals("high", questions["urgency"]!!.jsonObject["criteria"]!!.jsonArray[1].jsonPrimitive.content)
+
+        val d = Codec.decision(
+            """{"answers":{"team":{"type":"choice","choice":"billing","probabilities":{"billing":0.9,"shipping":0.1},""" +
+                """"confidence":0.8},"angry":{"type":"noul","noul":0.25},"tags":{"type":"choice","choices":["a","b"],""" +
+                """"probabilities":{"a":0.9,"b":0.7}},"urgency":{"type":"score","score":1.5,"confidence":0.5}}}""",
+        )
+        val team = d.answers["team"] as Answer.Choice
+        assertEquals("billing" to 0.9f, team.choice to team.probabilities["billing"])
+        assertEquals(Answer.YesNo(0.25f), d.answers["angry"])
+        assertEquals(listOf("a", "b"), (d.answers["tags"] as Answer.Choice).choices)
+        assertEquals(1.5f, (d.answers["urgency"] as Answer.Score).score)
+    }
+
+    @Test
+    fun answersInJson() {
+        fun format(f: ResponseFormat?) =
+            parse(Codec.chatRequest("m", ChatRequest(listOf(ChatMessage.user("hi")), responseFormat = f)))["response_format"]
+        assertEquals(null, format(null))
+        assertEquals("""{"type":"json_object"}""", format(ResponseFormat.JsonObject).toString())
+        // The schema's keys keep their order.
+        assertEquals(
+            """{"type":"json_schema","json_schema":{"name":"answer","strict":true,"schema":{"z":{},"a":{}}}}""",
+            format(ResponseFormat.JsonSchema("""{"z":{},"a":{}}""")).toString(),
+        )
+        assertFailsWith<CavsMeshException> { format(ResponseFormat.JsonSchema("{")) }
+        val tools = listOf(ToolSpec("f", "", "{}", strict = true), ToolSpec("g", "", "{}"))
+        val sent = parse(Codec.chatRequest("m", ChatRequest(listOf(ChatMessage.user("hi")), tools)))["tools"]!!.jsonArray
+        assertEquals(listOf(true, false), sent.map { it.jsonObject["function"]!!.jsonObject.containsKey("strict") })
     }
 
     @Test

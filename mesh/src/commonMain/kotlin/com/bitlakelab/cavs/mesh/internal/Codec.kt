@@ -1,11 +1,13 @@
 package com.bitlakelab.cavs.mesh.internal
 
+import com.bitlakelab.cavs.mesh.Answer
 import com.bitlakelab.cavs.mesh.CatalogModel
 import com.bitlakelab.cavs.mesh.CavsMeshException
 import com.bitlakelab.cavs.mesh.ChatMessage
 import com.bitlakelab.cavs.mesh.ChatRequest
 import com.bitlakelab.cavs.mesh.ChatResponse
 import com.bitlakelab.cavs.mesh.CpuInfo
+import com.bitlakelab.cavs.mesh.Decision
 import com.bitlakelab.cavs.mesh.Device
 import com.bitlakelab.cavs.mesh.DeviceInfo
 import com.bitlakelab.cavs.mesh.EnsureEvent
@@ -18,7 +20,9 @@ import com.bitlakelab.cavs.mesh.MemoryInfo
 import com.bitlakelab.cavs.mesh.MeshConfig
 import com.bitlakelab.cavs.mesh.Part
 import com.bitlakelab.cavs.mesh.Point
+import com.bitlakelab.cavs.mesh.Question
 import com.bitlakelab.cavs.mesh.RemoteModel
+import com.bitlakelab.cavs.mesh.ResponseFormat
 import com.bitlakelab.cavs.mesh.Role
 import com.bitlakelab.cavs.mesh.Segment
 import com.bitlakelab.cavs.mesh.SourcesCatalog
@@ -40,7 +44,9 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
@@ -89,6 +95,7 @@ internal object Codec {
                             put("name", t.name)
                             put("description", t.description)
                             put("parameters", parseOr(t.parametersJson) { JsonObject(emptyMap()) })
+                            if (t.strict) put("strict", true)
                         })
                     })
                 }
@@ -108,7 +115,25 @@ internal object Codec {
         if (r.stop.isNotEmpty()) put("stop", strings(r.stop))
         r.session?.let { put("session", it) }
         if (r.reasoning) put("reasoning", true)
+        r.responseFormat?.let { put("response_format", responseFormat(it)) }
     }.toString()
+
+    private fun responseFormat(f: ResponseFormat): JsonObject = buildJsonObject {
+        when (f) {
+            ResponseFormat.JsonObject -> put("type", "json_object")
+            is ResponseFormat.JsonSchema -> {
+                put("type", "json_schema")
+                put("json_schema", buildJsonObject {
+                    put("name", f.name)
+                    put("strict", f.strict)
+                    // A schema that is not JSON holds the answer to nothing: say so now.
+                    put("schema", parseOr(f.schemaJson) {
+                        throw CavsMeshException("MESH-E-INVALID", "responseFormat: the schema is not JSON")
+                    })
+                })
+            }
+        }
+    }
 
     private fun message(m: ChatMessage, all: List<ChatMessage>, index: Int): JsonObject = buildJsonObject {
         put("role", role(m.role))
@@ -214,6 +239,52 @@ internal object Codec {
             }
         })
     }.toString()
+
+    fun decideRequest(state: String, questions: Map<String, Question>, images: List<Part.Image>): String =
+        buildJsonObject {
+            put("state", state)
+            if (images.isNotEmpty()) {
+                put("images", strings(images.map { "data:${it.mime};base64,${Base64.encode(it.bytes)}" }))
+            }
+            put("questions", buildJsonObject {
+                questions.forEach { (id, q) ->
+                    put(id, buildJsonObject {
+                        q.instructions?.let { put("instructions", it) }
+                        when (q) {
+                            is Question.YesNo -> put("type", "noul")
+                            is Question.Choice -> {
+                                put("type", "choice")
+                                put("criteria", buildJsonObject { q.options.forEach { (o, means) -> put(o, means) } })
+                                if (q.multiple) put("multiple", true)
+                            }
+                            is Question.Score -> {
+                                put("type", "score")
+                                put("criteria", strings(q.levels))
+                            }
+                        }
+                    })
+                }
+            })
+        }.toString()
+
+    fun decision(text: String): Decision {
+        val answers = LinkedHashMap<String, Answer>()
+        obj(text)["answers"]?.jsonObject?.forEach { (id, e) ->
+            val a = e.jsonObject
+            fun number(key: String) = a[key]?.jsonPrimitive?.floatOrNull ?: 0f
+            val probabilities = (a["probabilities"] as? JsonObject).orEmpty()
+                .mapValues { it.value.jsonPrimitive.floatOrNull ?: 0f }
+            when (a.str("type")) {
+                "noul" -> answers[id] = Answer.YesNo(number("noul"))
+                "score" -> answers[id] = Answer.Score(number("score"), probabilities, number("confidence"))
+                "choice" -> {
+                    val several = (a["choices"] as? JsonArray)?.map { it.jsonPrimitive.content }
+                    answers[id] = Answer.Choice(several ?: listOfNotNull(a.str("choice")), probabilities, number("confidence"))
+                }
+            }
+        }
+        return Decision(answers, text)
+    }
 
     private fun image(image: Part.Image) = buildJsonObject {
         put("data", Base64.encode(image.bytes))

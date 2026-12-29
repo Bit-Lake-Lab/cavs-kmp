@@ -30,6 +30,7 @@ internal object MeshJni {
     @JvmStatic external fun nativeTranscribe(handle: Long, model: String, request: String): String
     @JvmStatic external fun nativeSpeak(handle: Long, model: String, request: String): String
     @JvmStatic external fun nativeSegment(handle: Long, model: String, request: String): String
+    @JvmStatic external fun nativeDecide(handle: Long, model: String, request: String): String
 }
 
 /** What the runtime calls back with: event JSON or a piece of text. `false` cancels. */

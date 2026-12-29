@@ -233,6 +233,17 @@ class CavsMesh private constructor(private val native: NativeMesh) : AutoCloseab
     suspend fun segment(model: String, image: Part.Image, strokes: List<Stroke>): Mask =
         Codec.mask(io { segment(model, Codec.segmentStrokesRequest(image, strokes)) })
 
+    /**
+     * Typed decisions about [state]: a probability for every option of each of the [questions],
+     * and no text generated. For decision models, and chat models.
+     */
+    suspend fun decide(
+        model: String,
+        state: String,
+        questions: Map<String, Question>,
+        images: List<Part.Image> = emptyList(),
+    ): Decision = Codec.decision(io { decide(model, Codec.decideRequest(state, questions, images)) })
+
     /** Forget the context the chat [session] cached. */
     suspend fun resetSession(session: String) {
         io { sessionReset(session) }
