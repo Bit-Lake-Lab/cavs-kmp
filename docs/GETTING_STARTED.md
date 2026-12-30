@@ -19,7 +19,7 @@ Android, desktop JVM or iOS variant for each target. The per-target artifacts ex
 others) for builds that are not Kotlin Multiplatform. Each version pins one build of the runtime;
 see [Compatibility](COMPATIBILITY.md).
 
-The examples use `0.2.3`; use the newest version in the [changelog](../CHANGELOG.md).
+The examples use `0.2.4`; use the newest version in the [changelog](../CHANGELOG.md).
 
 ### Before 0.2.0
 
@@ -116,9 +116,9 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation("com.bitlakelab:cav-runtime:0.2.3")
-            implementation("com.bitlakelab:cav-models:0.2.3")     // if the app offers a catalog
-            implementation("com.bitlakelab:cav-compose:0.2.3")    // if the UI is Compose Multiplatform
+            implementation("com.bitlakelab:cav-runtime:0.2.4")
+            implementation("com.bitlakelab:cav-models:0.2.4")     // if the app offers a catalog
+            implementation("com.bitlakelab:cav-compose:0.2.4")    // if the UI is Compose Multiplatform
         }
     }
 }
@@ -140,7 +140,7 @@ android {
 }
 
 dependencies {
-    implementation("com.bitlakelab:cav-runtime:0.2.3")
+    implementation("com.bitlakelab:cav-runtime:0.2.4")
 }
 ```
 
@@ -161,7 +161,7 @@ android {
 plugins { kotlin("jvm") version "2.4.21" }
 
 dependencies {
-    implementation("com.bitlakelab:cav-runtime:0.2.3")
+    implementation("com.bitlakelab:cav-runtime:0.2.4")
 }
 ```
 
@@ -176,7 +176,7 @@ kotlin {
         target.binaries.framework {
             baseName = "Shared"
             isStatic = true                        // dynamic works as well
-            export("com.bitlakelab:cav-runtime:0.2.3") // only if Swift calls the SDK directly
+            export("com.bitlakelab:cav-runtime:0.2.4") // only if Swift calls the SDK directly
         }
     }
 }

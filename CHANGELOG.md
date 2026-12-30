@@ -6,6 +6,35 @@ runtime commit the prebuilt binaries come from ([docs/COMPATIBILITY.md](docs/COM
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-30
+
+Runtime `c7aa4f3` (0.13.0), from 0.11.0. No API change. What earlier versions installed stays
+installed.
+
+### Added
+
+- `EnsureOptions.engineArgs` takes three more settings:
+  - `draft_model`, the name of a small model of the same family that guesses a large one's words
+    ahead, for one answer at a time. The answers do not change. It is for large models on a
+    desktop.
+  - `saved_sessions`, a folder that keeps conversations after a model is unloaded, to read them
+    back instead of computing them again. Off unless asked: the files hold what was said.
+  - `cache` = `bytes`, on Apple GPUs: a conversation in about half the memory.
+
+### Changed
+
+- Calls to one model from several coroutines are answered at the same time, up to sixteen of them.
+  Before, the second waited for the first to end. Together they usually finish sooner, and each
+  one is slower than alone.
+- A long prompt no longer stops the answers already under way.
+- Converting a model to Q2_K to Q6_K on the device takes half the time or less.
+- Models made of many small parts download several times as fast from a static host.
+
+### Fixed
+
+- `ensure` called again right after a failed download starts over.
+- A data folder closed and opened again at once could be refused as in use by another process.
+
 ## [0.2.3] - 2026-12-28
 
 Runtime `c316309` (0.11.0), from 0.9.22. What earlier versions installed stays installed.
